@@ -258,7 +258,7 @@ public class FguExportTests
         Assert.Equal("d66 11–16 · Mill", fgu.Rows[0].Cells[0].Text);
         Assert.Equal("d66 31–46 · Nothing", fgu.Rows[3].Cells[0].Text);
         Assert.Single(fgu.Rows[1].UniqueKeys);
-        Assert.Contains(report.Messages, m => m.Topic == FguTopic.D66);
+        Assert.Contains(report.Messages, m => m.Topic == FguTopic.D66 && m.Text.StartsWith(FguTableConverter.D66ReviewNote));
         Assert.Contains(FguTableConverter.D66Note, fgu.Notes);
         AssertEquivalent(table, fgu, covering);
         Assert.All(FguTableConverter.RowProbabilities(fgu.Rows, table.Dice).Zip(fgu.Rows), x => Assert.Equal((x.Second.To - x.Second.From + 1) / 36.0, x.First, 12));

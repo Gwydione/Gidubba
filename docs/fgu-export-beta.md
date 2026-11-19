@@ -1,7 +1,7 @@
 # Export to Fantasy Grounds Unity (private beta)
 
-Status: private beta on branch `fgu-export-beta`. Not released. Live FGU acceptance is outstanding (see the private checklist in
-`C:\Gidubba-FGU-Investigation\P3-beta\LIVE-CHECKLIST.md`).
+Status: private beta, not released. **Live FGU acceptance passed 20/20 on 2026-11-19** (FGU, ArgosaSolo ruleset, Unique Results 0.9.2;
+private record in `C:\Gidubba-FGU-Investigation\P3-beta\LIVE-CHECKLIST.md`).
 
 Contract: *Gidubba → Fantasy Grounds Unity: Unique Results integration specification* 1.0.1 (contract unchanged since 1.0; it
 describes Unique Results 0.9.2). Background: P1 `FINDINGS.md` (native export) and P2 `FINDINGS-P2.md` (Basic Card Tables).
@@ -48,6 +48,8 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
 * Result sets → result columns; rows split at every boundary of every set; Unique keys per the split-key rule (M9).
 * Dice and modifier written as in Gidubba; open-ended rows end at the dice's bounds (exact in CoreRPG).
 * d66 → d36 (11 → 1 … 66 → 36), each result prefixed with its d66 number, and a note in the table's Notes.
+  Exported as d36 with original d66 labels and equivalent probabilities. In the tested FGU setup, rolls show a total without 3D
+  dice animation.
 * Gaps and end differences (Clamp off, rows not covering the dice) are **reported per table, never filled**.
 * Totals a modifier pushes beyond the dice behave the same in every table (FGU looks them up at the first or last row, as if Clamp
   to Range were on), so they are explained once, in a module-wide warning, not per table.
@@ -59,3 +61,15 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
 * Inline dice stay text; the opt-in "Let FGU roll inline dice" writes `[2d6+1]`, never for d66 or dice inside authored brackets.
 * Descriptions are exported (this exporter only); bold/italic is dropped with a warning; output is chat.
 * Every module is read back and validated before it can be saved; the same input and settings give the same bytes.
+
+## Known limitations (after live acceptance)
+
+* d66 tables roll as d36: in the tested FGU setup a roll shows a total without 3D dice animation.
+* Unique rows need the Unique Results extension; without it they repeat like ordinary rows.
+* Used results carry over only for modules exported from the same Gidubba library under the same module name (see Identity scheme).
+* Bold and italic are dropped; results go to chat. Story/parcel output was not tested.
+* Manual-selection tables are ordinary rolled tables in FGU; links to or from them, looping links and links outside the module are text.
+* Totals a modifier pushes beyond the dice show the first or last row in FGU (one module-wide warning).
+* **UR-1 (Unique Results extension, not this exporter):** in ArgosaSolo the table window's "Unique" column heading is clipped. Cosmetic;
+  belongs to the Unique Results project. Neither the extension nor the ruleset is changed here.
+

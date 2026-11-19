@@ -48,7 +48,11 @@ public static class FguTableConverter
 
     public const string D66Separator = " · ";
     public const string UniqueNote = "Unique rows need the Unique Results extension in Fantasy Grounds. Without it, they repeat like ordinary rows.";
-    public const string D66Note = "Converted from a d66 table: it is rolled as a d36, and each result starts with its d66 number.";
+    /// <summary>The review's d66 conversion note (live FGU acceptance, 2026-11-19).</summary>
+    public const string D66ReviewNote = "Exported as d36 with original d66 labels and equivalent probabilities. In the tested FGU setup, rolls show a "
+        + "total without 3D dice animation.";
+
+    public const string D66Note ="Converted from a d66 table: it is rolled as a d36, and each result starts with its d66 number.";
     public const string ManualSelectionNote = "In Gidubba this is a manual-selection table: you choose its result rather than rolling it.";
 
     /// <summary>W4: a Unique table whose least likely row is below this probability can give up after 1,000 rerolls (spec R6).</summary>
@@ -195,8 +199,8 @@ public static class FguTableConverter
             Add(FguMessageKind.Conversion, FguTopic.Name, $"Named \"{fguName}\" in FGU (on one line).");
         if (dice.IsD66)
         {
-            Add(FguMessageKind.Conversion, FguTopic.D66, "d66 is rolled as a d36: its 36 results are numbered 1–36 in order (11 → 1 … 66 → 36), so every result keeps "
-                + "its 1-in-36 chance. Each result starts with its d66 number; FGU's chat shows the d36 number rolled.");
+            Add(FguMessageKind.Conversion, FguTopic.D66, D66ReviewNote + " Its 36 results are numbered 1–36 in order (11 → 1 … 66 → 36); "
+                + "each result starts with its d66 number, and FGU's chat shows the d36 number rolled.");
             Warn(messages, FguTopic.D66, unreachableD66, "covers no result a d66 can roll, so it isn't in the FGU table", "cover no result a d66 can roll, so they aren't in the FGU table");
         }
         if (sets.Count > 1)
