@@ -2,7 +2,8 @@ namespace TableForge.Domain;
 
 /// <summary>
 /// A table's optional Description (<see cref="RollableTable.Description"/>): plain text that says when or how the table is
-/// used. Informational only — it never affects parsing, rolling or resolution, and it is never part of an external export.
+/// used. Informational only — it never affects parsing, rolling or resolution. It is not part of any external export except the Fantasy
+/// Grounds Unity module (private beta, by the product owner's decision), which shows it under the table's name.
 /// </summary>
 public static class TableDescription
 {

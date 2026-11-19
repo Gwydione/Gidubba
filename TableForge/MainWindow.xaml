@@ -133,6 +133,10 @@
                     <Button x:Name="ExportPumButton" Content="Export to PUM Companion…" Padding="4,2" Margin="0,0,0,6"
                             Command="{Binding ExportPumCommand}"
                             ToolTip="Save the selected collection as a .pumb file to import into PUM Companion" />
+                    <!-- The selected collection as a Fantasy Grounds Unity module (.mod), after a review. Private beta. -->
+                    <Button x:Name="ExportFguButton" Content="Export to Fantasy Grounds Unity…" Padding="4,2" Margin="0,0,0,6"
+                            Command="{Binding ExportFguCommand}"
+                            ToolTip="Save the selected collection as a Fantasy Grounds Unity module (.mod) of read-only tables (private beta)" />
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
