@@ -67,7 +67,9 @@ public partial class App : Application
                     DataContext = new StreamingOverlayViewModel(_overlayController!, connection, CopyText, OpenInBrowser),
                 }.ShowDialog(),
                 autoFollow: new AutoFollowSetting(LoadAutoFollow(), SaveAutoFollow),
-                openWebPage: OpenInBrowser);
+                openWebPage: OpenInBrowser,
+                reviewFguExport: review => new FguExportReviewWindow { Owner = window, DataContext = review }.ShowDialog() == true,
+                fguSettings: new Export.Fgu.FguExportSettingsStore(DataFolder));
             // The Streaming Overlay listens (on 127.0.0.1 only) just while it is enabled; a port problem is shown in its dialog.
             _overlayController = new StreamingOverlayController(_overlay, DataFolder);
             _overlayController.Start();

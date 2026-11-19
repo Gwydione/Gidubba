@@ -1,0 +1,129 @@
+<Window x:Class="TableForge.FguExportReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export to Fantasy Grounds Unity (private beta)" Width="860" Height="720" MinWidth="560" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13" Icon="Assets/Gidubba.ico">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <SolidColorBrush x:Key="WarningText" Color="#7A5200" />
+        <SolidColorBrush x:Key="ErrorText" Color="#A4262C" />
+    </Window.Resources>
+    <!-- Settings, then what applies to the whole module, then the tables by kind of change, then the full report and the buttons. -->
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="FguHeading" Grid.Row="0" Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Grid.Column="0" Content="_Module name:" Target="{Binding ElementName=ModuleNameBox}" Padding="0,3,8,3" />
+            <TextBox x:Name="ModuleNameBox" Grid.Row="0" Grid.Column="1" Text="{Binding ModuleName, UpdateSourceTrigger=LostFocus}" Margin="0,2,12,2"
+                     ToolTip="The module's identity in FGU, and its file name. Keep it the same for every export of this Collection: changing it makes a new module." />
+            <Label Grid.Row="0" Grid.Column="2" Content="_Author:" Target="{Binding ElementName=AuthorBox}" Padding="0,3,8,3" />
+            <TextBox x:Name="AuthorBox" Grid.Row="0" Grid.Column="3" Text="{Binding Author, UpdateSourceTrigger=LostFocus}" Margin="0,2,0,2" />
+            <Label Grid.Row="1" Grid.Column="0" Content="_Category:" Target="{Binding ElementName=CategoryBox}" Padding="0,3,8,3" />
+            <TextBox x:Name="CategoryBox" Grid.Row="1" Grid.Column="1" Text="{Binding Category, UpdateSourceTrigger=LostFocus}" Margin="0,2,12,2"
+                     ToolTip="The group FGU's Library lists the module under." />
+            <Label Grid.Row="1" Grid.Column="2" Content="_Rulesets:" Target="{Binding ElementName=RulesetsBox}" Padding="0,3,8,3" />
+            <TextBox x:Name="RulesetsBox" Grid.Row="1" Grid.Column="3" Text="{Binding Rulesets, UpdateSourceTrigger=LostFocus}" Margin="0,2,0,2"
+                     ToolTip="Separate several with commas, for example: CoreRPG, ArgosaSolo" />
+            <CheckBox x:Name="WrapInlineDiceBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,6,0,0" IsChecked="{Binding WrapInlineDice}"
+                      Content="Let FGU roll inline dice in results (writes 2d6 as [2d6]; never d66)"
+                      ToolTip="Off: inline dice stay text, exactly as written. On: FGU shows a rolled number in their place." />
+        </Grid>
+
+        <TextBlock x:Name="FguSummary" Grid.Row="2" Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+        <ItemsControl x:Name="FguErrors" Grid.Row="3" ItemsSource="{Binding Errors}" Margin="0,0,0,6"
+                      Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding StringFormat=✖ {0}}" Foreground="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Grid.Row="4" BorderBrush="#7A5200" BorderThickness="1" Background="#FFF8E6" Padding="8,6" Margin="0,0,0,8"
+                Visibility="{Binding HasModuleWarnings, Converter={StaticResource BoolToVis}}">
+            <ItemsControl x:Name="FguModuleWarnings" ItemsSource="{Binding ModuleWarnings}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <ItemsControl x:Name="FguImportant" Grid.Row="5" ItemsSource="{Binding Important}" Margin="0,0,0,8"
+                      Visibility="{Binding HasImportant, Converter={StaticResource BoolToVis}}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Inspect: choose a kind of change, then a table, to see what will differ in FGU. -->
+        <Grid Grid.Row="6" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                <Label DockPanel.Dock="Top" Content="_Show:" Target="{Binding ElementName=FguFilter}" Padding="0,0,0,2" />
+                <ComboBox x:Name="FguFilter" DockPanel.Dock="Top" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" Margin="0,0,0,6"
+                          AutomationProperties.Name="Show tables affected by" />
+                <ListBox x:Name="FguTables" ItemsSource="{Binding FilteredTables}" SelectedItem="{Binding SelectedTable}"
+                         AutomationProperties.Name="Tables" />
+            </DockPanel>
+            <DockPanel Grid.Column="1">
+                <TextBlock DockPanel.Dock="Top" Text="What will differ in FGU" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" BorderBrush="#CCCCCC" BorderThickness="1">
+                    <ItemsControl x:Name="FguTableDetails" ItemsSource="{Binding SelectedTableDetails}" Margin="6" AutomationProperties.Name="Selected table details">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+
+        <Expander Grid.Row="7" Header="Full report" Margin="0,0,0,10">
+            <TextBox x:Name="FguReportText" Text="{Binding ReportText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" Height="200"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" AutomationProperties.Name="Full export report" />
+        </Expander>
+
+        <DockPanel Grid.Row="8" LastChildFill="False">
+            <Button x:Name="FguCopyReportButton" DockPanel.Dock="Left" Content="Copy Report" Padding="10,3" Command="{Binding CopyReportCommand}"
+                    ToolTip="Copy the full report to the clipboard" />
+            <TextBlock x:Name="FguCopyMessage" DockPanel.Dock="Left" Text="{Binding CopyMessage}" Foreground="#2E6B3A" VerticalAlignment="Center" Margin="8,0,0,0"
+                       Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVis}}" />
+            <Button x:Name="FguCancelButton" DockPanel.Dock="Right" Content="{Binding CancelLabel}" Padding="16,3" IsCancel="True" Click="OnCancel" />
+            <Button x:Name="SaveModuleButton" DockPanel.Dock="Right" Content="Save Module…" Padding="16,3" Margin="0,0,6,0" IsDefault="True"
+                    Visibility="{Binding CanSave, Converter={StaticResource BoolToVis}}" Click="OnSave"
+                    ToolTip="Choose where to save the .mod file" />
+        </DockPanel>
+    </Grid>
+</Window>

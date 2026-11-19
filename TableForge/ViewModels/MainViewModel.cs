@@ -4,6 +4,7 @@ using TableForge.Data;
 using TableForge.Dice;
 using TableForge.Domain;
 using TableForge.Export;
+using TableForge.Export.Fgu;
 using TableForge.Export.Pum;
 using TableForge.Import;
 using TableForge.Portable;
@@ -80,6 +81,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly Action<string>? _showMessage;
     private readonly Func<PumExportReviewViewModel, bool>? _reviewPumExport;
     private readonly Func<SaveFileRequest, string?> _choosePumFile;
+    private readonly Func<FguExportReviewViewModel, bool>? _reviewFguExport;
+    private readonly Func<SaveFileRequest, string?> _chooseFguFile;
+    private readonly FguExportSettingsStore? _fguSettings;
     private readonly Func<DateTime> _now;
     private List<TableSummary> _allTables = [];
     private Collection? _selectedCollection;
@@ -114,12 +118,17 @@ public sealed class MainViewModel : ObservableObject
     /// <param name="now">The time stored in a PUM bundle's files. Null means the local time now.</param>
     /// <param name="autoFollow">Auto-follow linked tables, shared by every Roll screen this opens. Null means off, not remembered.</param>
     /// <param name="openWebPage">Opens a web page in the person's own browser (Help &amp; Tips). Null hides the command.</param>
+    /// <param name="reviewFguExport">Shows the review before a Fantasy Grounds Unity module is saved; true means Save Module…. Null, or no
+    /// <paramref name="fguSettings"/>, disables Export to Fantasy Grounds Unity.</param>
+    /// <param name="chooseFguFile">Asks where to save an FGU module (.mod). Null means the Windows Save dialog.</param>
+    /// <param name="fguSettings">Where each Collection's FGU export settings (its module name above all) are remembered.</param>
     public MainViewModel(AppDatabase db, IDiceProvider dice, Func<string, string, bool>? confirm = null, Action<string>? copyText = null,
         string? dataFolder = null, Action<string>? openFolder = null, Action? showAbout = null, Func<SaveFileRequest, string?>? chooseSaveFile = null,
         Func<SaveFileRequest, string?>? chooseCollectionFile = null, Func<string?>? chooseImportFile = null, Func<string, bool>? confirmImport = null,
         Action<string>? showMessage = null, OverlayPublisher? overlay = null, Action? showStreamingOverlay = null,
         Func<PumExportReviewViewModel, bool>? reviewPumExport = null, Func<SaveFileRequest, string?>? choosePumFile = null, Func<DateTime>? now = null,
-        AutoFollowSetting? autoFollow = null, Action<string>? openWebPage = null)
+        AutoFollowSetting? autoFollow = null, Action<string>? openWebPage = null, Func<FguExportReviewViewModel, bool>? reviewFguExport = null,
+        Func<SaveFileRequest, string?>? chooseFguFile = null, FguExportSettingsStore? fguSettings = null)
     {
         AutoFollow = autoFollow ?? new AutoFollowSetting();
         _db = db;
@@ -139,6 +148,9 @@ public sealed class MainViewModel : ObservableObject
         _showMessage = showMessage;
         _reviewPumExport = reviewPumExport;
         _choosePumFile = choosePumFile ?? SaveFileChooser.ChoosePumBundle;
+        _reviewFguExport = reviewFguExport;
+        _chooseFguFile = chooseFguFile ?? SaveFileChooser.ChooseFguModule;
+        _fguSettings = fguSettings;
         _now = now ?? (() => DateTime.Now);
         AboutCommand = new RelayCommand(() => _showAbout?.Invoke(), () => _showAbout is not null);
         HelpCommand = new RelayCommand(() => _openWebPage?.Invoke(HelpUrl), () => _openWebPage is not null);
@@ -150,6 +162,8 @@ public sealed class MainViewModel : ObservableObject
         CreateCollectionCommand = new RelayCommand(() => Try("create the collection", CreateCollection), () => !string.IsNullOrWhiteSpace(NewCollectionName));
         ExportCollectionCommand = new RelayCommand(() => Try("export the collection", ExportCollection), () => SelectedCollection is not null);
         ImportCollectionCommand = new RelayCommand(() => Try("import the collection", ImportCollection));
+        ExportFguCommand = new RelayCommand(() => Try("export the collection to Fantasy Grounds Unity", ExportCollectionToFgu),
+            () => SelectedCollection is not null && _reviewFguExport is not null && _fguSettings is not null);
         ExportPumCommand = new RelayCommand(() => Try("export the collection to PUM Companion", ExportCollectionToPum),
             () => SelectedCollection is not null && _reviewPumExport is not null);
         DeleteCollectionCommand = new RelayCommand(() => Try("delete the collection", DeleteCollection), () => SelectedCollection is not null);
@@ -347,6 +361,9 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ExportCollectionCommand { get; }
     public ICommand ImportCollectionCommand { get; }
 
+    /// <summary>Export to Fantasy Grounds Unity…: the selected Collection as a .mod module, after a review (see <see cref="ExportCollectionToFgu"/>).</summary>
+    public ICommand ExportFguCommand { get; }
+
     /// <summary>Export to PUM Companion…: the selected Collection as a .pumb bundle, after a review (see <see cref="ExportToPum"/>).</summary>
     public ICommand ExportPumCommand { get; }
     public ICommand DeleteCollectionCommand { get; }
@@ -469,6 +486,60 @@ public sealed class MainViewModel : ObservableObject
 
         ReloadCollections(created.Id); // like choosing a collection, this leaves whatever screen is open (and any unsaved draft) alone
         Status = $"Imported \"{created.Name}\" ({tables} {(tables == 1 ? "table" : "tables")}).";
+    }
+
+    // ---- Export to Fantasy Grounds Unity (private beta) ------------------------------------------------------------------
+
+    /// <summary>
+    /// Export to Fantasy Grounds Unity… for the selected Collection. The module is built in memory (only reading the database), then
+    /// reviewed with its settings; only Save Module… asks where to save it, and only a chosen file is written, in full or not at all.
+    /// The settings (above all the module name, the module's identity in FGU) are remembered only once a module is saved.
+    /// Cancelling at either step changes nothing.
+    /// </summary>
+    private void ExportCollectionToFgu()
+    {
+        var collection = SelectedCollection!;
+        var request = FguExportSource.ForCollection(_db, collection, _fguSettings!.LoadAll());
+        if (request.Tables.Count == 0)
+        {
+            Status = $"\"{collection.Name}\" has no tables to export.";
+            return;
+        }
+        var review = new FguExportReviewViewModel(collection.Name, settings => FguExporter.Export(request with { Settings = settings }), request.Settings,
+            _copyText ?? ClipboardText.Set);
+        if (!_reviewFguExport!(review) || review.Result.Module is not { } module) return;
+
+        var settings = review.Settings;
+        var path = _chooseFguFile(new SaveFileRequest("Export to Fantasy Grounds Unity", FguNames.FileName(settings.ModuleName)));
+        if (path is null) return;
+        try
+        {
+            WriteWhole(path, module);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException
+            or NotSupportedException or ArgumentException)
+        {
+            Refuse($"The FGU module could not be saved: {ex.Message}", []);
+            return;
+        }
+
+        var notes = new List<string>();
+        try
+        {
+            _fguSettings.Save(collection.Id, settings);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            notes.Add($"The module name could not be remembered ({ex.Message}): use \"{settings.ModuleName}\" again next time.");
+        }
+        var file = System.IO.Path.GetFileName(path);
+        if (!string.Equals(System.IO.Path.GetFileNameWithoutExtension(path), settings.ModuleName, StringComparison.Ordinal))
+            notes.Add($"Rename the file to \"{FguNames.FileName(settings.ModuleName)}\" before copying it to FGU: FGU knows a module by its file name.");
+        var report = review.Report;
+        Status = (report.RefusedCount == 0
+                ? $"Exported {report.ExportedCount} {(report.ExportedCount == 1 ? "table" : "tables")} from \"{collection.Name}\" to {file}."
+                : $"Exported {report.ExportedCount} of {report.Tables.Count} tables from \"{collection.Name}\" to {file} ({report.RefusedCount} refused).")
+            + (notes.Count > 0 ? " " + string.Join(" ", notes) : "");
     }
 
     // ---- Export to PUM Companion -----------------------------------------------------------------------------------------

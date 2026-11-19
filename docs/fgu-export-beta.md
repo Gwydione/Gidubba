@@ -1,0 +1,61 @@
+# Export to Fantasy Grounds Unity (private beta)
+
+Status: private beta on branch `fgu-export-beta`. Not released. Live FGU acceptance is outstanding (see the private checklist in
+`C:\Gidubba-FGU-Investigation\P3-beta\LIVE-CHECKLIST.md`).
+
+Contract: *Gidubba → Fantasy Grounds Unity: Unique Results integration specification* 1.0.1 (contract unchanged since 1.0; it
+describes Unique Results 0.9.2). Background: P1 `FINDINGS.md` (native export) and P2 `FINDINGS-P2.md` (Basic Card Tables).
+
+## What it does
+
+Collection screen → **Export to Fantasy Grounds Unity…** → review → **Save Module…** writes one `.mod` file:
+
+* `definition.xml` (name, display name, category, author, one `<ruleset>` per configured ruleset) and `db.xml` at the root;
+* every table of the Collection as read-only module data (`<reference static="true">` → `tables`), one `<category>` per folder,
+  Unfiled tables directly under `tables`;
+* CoreRPG table records: `name`, `description`, `dice`, `mod`, `resultscols`, `labelcolN`, `locked`, `notes`, `tablerows`;
+* the Unique Results row fields on Unique rows only (`uniqueresult` = number 1, `uniqueresultkeys`), and
+  `uniqueresultsversion` = 1 on tables with Unique rows. **No used state, ever.** No Basic Card Tables fields.
+
+Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` (reads the library),
+`ViewModels/FguExportReviewViewModel.cs`, `FguExportReviewWindow.xaml`.
+
+## Identity scheme
+
+| FGU identifier | Comes from | Stable through | Changes when |
+|---|---|---|---|
+| Module name (`definition.xml` `<name>`, the `@Module` in every link, the file name) | The Collection's name at its first saved export, then **remembered per Collection** in `fgu-export.json` beside the database (keyed by the Collection's database id) | Collection renames, every table edit, repeated exports | The person edits it in the review (warned: a different name is a different module to FGU) |
+| Table record id (`reference.tables.id-NNNNN`) | `id-` + the table's **database id**, zero-padded to 5 digits (`id-00042`; more digits when needed) | Renames, folder moves, reordering, text/range/dice edits, added or removed tables | Never, for the same library table. A table copied, re-created or imported is a new table with a new id |
+| Unique row key | `g` + the row's persistent **RowKey** GUID as 32 lowercase hex digits (spec M5) | Text, range, formatting, link edits, reordering, toggling Unique, saves, upgrades | Replacing all rows by paste, deleting and re-adding a row, importing |
+
+* Database ids are AUTOINCREMENT and never reused within a library, so two tables of one library never share a record id, and a
+  deleted table's id never comes back.
+* Two Collections of one library can't be saved under the same module name (M13): the export is refused, and a Collection's
+  default name avoids names other Collections were saved with.
+* Exports are **library-backed only**. A `.tfcollection` file carries positional table ids (`t1`, `t2`…) and no row keys, so a
+  direct file export could not keep FGU used state (M8, M14, M17). There is no direct file export in this beta.
+* **Known `.tfcollection` limitation:** importing a collection creates new table ids and row keys (Gidubba's 1.4.0 design: an
+  imported table is a new table). A module exported after an import therefore has new record ids and keys, and starts its Unique
+  tables fresh in existing FGU campaigns, even under the same module name. Nothing tries to work around this (M17). Changing it
+  would need a portable-format change (backlog B1/B2), which is out of scope.
+* Choose a stable module name without release numbers (e.g. the Tales of Argosa RC2 Collection is saved as
+  *Tales of Argosa - Gidubba Tables*): renaming a module later makes it a different module to FGU.
+* If `fgu-export.json` is lost, the next export defaults to the Collection's current name; if the Collection was renamed since,
+  set the module name back by hand.
+
+## Conversion rules (beta defaults)
+
+* Result sets → result columns; rows split at every boundary of every set; Unique keys per the split-key rule (M9).
+* Dice and modifier written as in Gidubba; open-ended rows end at the dice's bounds (exact in CoreRPG).
+* d66 → d36 (11 → 1 … 66 → 36), each result prefixed with its d66 number, and a note in the table's Notes.
+* Gaps and end differences (Clamp off, rows not covering the dice) are **reported per table, never filled**.
+* Totals a modifier pushes beyond the dice behave the same in every table (FGU looks them up at the first or last row, as if Clamp
+  to Range were on), so they are explained once, in a module-wide warning, not per table.
+* Overlapping rows, backwards ranges and empty tables are refused; Unique rows without a key refuse the whole export.
+* Links: a resultlink (`reference.tables.id-NNNNN@Module`) for tables in the module; text (`→ Name`) for links to or from
+  manual-selection tables, for any link that can lead back to its own table (self-links included, Unique or not), and for links
+  to tables outside the module, refused tables, missing or unresolved links.
+* Authored `[` that would start a CoreRPG tag gets U+200B after it (every transformation listed per table). Rendering is a live check.
+* Inline dice stay text; the opt-in "Let FGU roll inline dice" writes `[2d6+1]`, never for d66 or dice inside authored brackets.
+* Descriptions are exported (this exporter only); bold/italic is dropped with a warning; output is chat.
+* Every module is read back and validated before it can be saved; the same input and settings give the same bytes.
