@@ -36,6 +36,9 @@ public class FguFixtureGeneration
             var collection = db.CreateCollection("Gidubba FGU Beta Fixtures");
             var tables = Seed(db, collection);
             sums.Append(Write(output, "v1", FguExporter.Export(FguExportSource.ForCollection(db, collection, new Dictionary<long, FguExportSettings>()) with { Settings = BetaSettings })));
+            // The same v1 module with the opt-in visible d66: same name, record ids and Unique keys (compare with v1).
+            sums.Append(Write(output, "v1-visible-d66", FguExporter.Export(FguExportSource.ForCollection(db, collection, new Dictionary<long, FguExportSettings>())
+                with { Settings = BetaSettings with { VisibleD66 = true } })));
 
             // v2: the same library after renames, a folder move, reordered and edited rows, an added row and an added table.
             var hoard = db.LoadTable(tables["Treasure Hoard"])!;
@@ -80,6 +83,15 @@ public class FguFixtureGeneration
                 sums.Append(Write(output, "imported", FguExporter.Export(fromFile with { Settings = settings })));
             }
         }
+        using (var temp = new TempDatabase())
+        {
+            // A separate small module for live visible-d66 testing (its own name, so it never replaces the beta fixtures).
+            var db = temp.Open();
+            var lab = db.CreateCollection("Gidubba d66 Lab");
+            SeedD66Lab(db, lab);
+            sums.Append(Write(output, "d66-lab", FguExporter.Export(FguExportSource.ForCollection(db, lab, new Dictionary<long, FguExportSettings>())
+                with { Settings = new FguExportSettings("Gidubba d66 Lab", "Gidubba", "Gidubba", ["CoreRPG"], VisibleD66: true) })));
+        }
         File.WriteAllText(Path.Combine(output, "SHA256SUMS.txt"), sums.ToString());
     }
 
@@ -92,6 +104,29 @@ public class FguFixtureGeneration
         var path = Path.Combine(target, FguNames.FileName(result.Report.ModuleName));
         File.WriteAllBytes(path, result.Module!);
         return $"{Convert.ToHexStringLower(SHA256.HashData(result.Module!))}  {label}/{Path.GetFileName(path)}\n";
+    }
+
+    /// <summary>
+    /// Visible-d66 live tests: six all-Unique rows (exhaustion in six results), a two-set table split where the sets differ, a
+    /// wide-range table (rows over impossible numbers), and a d6 table whose rows link to the d66 tables.
+    /// </summary>
+    private static void SeedD66Lab(AppDatabase db, Collection collection)
+    {
+        long Save(RollableTable t) { t.CollectionId = collection.Id; return db.SaveTable(t).Id; }
+        RollableTable T(string name, string dice, params TableEntry[] e) => new() { Name = name, Dice = DiceExpression.Parse(dice), ResultSets = [new ResultSet { Entries = [.. e] }] };
+
+        var six = Save(T("Six Omens", "d66", [.. Enumerable.Range(1, 6).Select(t => E(t * 10 + 1, t * 10 + 6, $"Omen {t} (tens die {t})", true))]));
+        var wide = Save(T("Wide Rows", "d66", E(11, 23, "Low (11-23)", true), E(24, 46, "Middle (24-46)"), E(51, 66, "High (51-66)", true)));
+        Save(new RollableTable
+        {
+            Name = "Two Sets", Dice = DiceExpression.Parse("d66"),
+            ResultSets =
+            [
+                new ResultSet { Name = "Who", Entries = [E(11, 36, "Pilgrim", true), E(41, 66, "Smuggler", true)] },
+                new ResultSet { Name = "Where", SortOrder = 1, Entries = [E(11, 23, "Ford"), E(24, 66, "Ruined chapel")] },
+            ],
+        });
+        Save(T("d66 Links", "d6", E(1, 3, "Roll an omen", link: six), E(4, 6, "Roll a wide row", link: wide)));
     }
 
     /// <summary>Original test tables covering the beta's features. Returns their ids by name.</summary>

@@ -50,6 +50,15 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
 * d66 → d36 (11 → 1 … 66 → 36), each result prefixed with its d66 number, and a note in the table's Notes.
   Exported as d36 with original d66 labels and equivalent probabilities. In the tested FGU setup, rolls show a total without 3D
   dice animation.
+* **Opt-in: "Roll d66 tables as two visible d6"** (`VisibleD66`, off by default; remembered per Collection). A d66 table keeps
+  its own ranges and dice (`d66`), and Unique Results 0.10+ rolls it as two d6, tens then units. The rows are the d36 export's
+  rows mapped back (d36 1–6 → 11–16): the same splits, cells, links, record ids, table paths and Unique keys, in the same order.
+  A first **safety row** (1–10, no keys) reads "Invalid d66 total. Check that visible-d66 support is enabled and that manual
+  tens/units entries are valid." It shifts row node names by one, which doesn't affect used state (it is keyed by Unique key).
+  The "d66 x–y ·" text prefix is dropped, because the range column shows the d66 numbers. **It requires the extension and does
+  not fail safe.** Without the extension FGU rolls one 66-sided die. Rolls of 1–10 show the safety row, unreachable values
+  print FGU's error, and the other 36 of 66 rolls show ordinary-looking results. The report carries a module warning, a
+  per-table warning and a Notes line. Contract: Unique Results `docs/visible-d66-contract.md`. Live-accepted on 2026-11-20.
 * Gaps and end differences (Clamp off, rows not covering the dice) are **reported per table, never filled**.
 * Totals a modifier pushes beyond the dice behave the same in every table (FGU looks them up at the first or last row, as if Clamp
   to Range were on), so they are explained once, in a module-wide warning, not per table.
@@ -65,6 +74,7 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
 ## Known limitations (after live acceptance)
 
 * d66 tables roll as d36: in the tested FGU setup a roll shows a total without 3D dice animation.
+* Visible d66 (opt-in) requires Unique Results 0.10 or later in every campaign that uses the module; a safety row is not a safeguard.
 * Unique rows need the Unique Results extension; without it they repeat like ordinary rows.
 * Used results carry over only for modules exported from the same Gidubba library under the same module name (see Identity scheme).
 * Bold and italic are dropped; results go to chat. Story/parcel output was not tested.

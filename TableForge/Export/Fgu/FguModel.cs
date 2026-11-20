@@ -13,7 +13,14 @@ namespace TableForge.Export.Fgu;
 /// Opt-in: dice Gidubba detects in result text ("2d6+1") are written as FGU inline rolls ("[2d6+1]"), so FGU rolls them in place.
 /// Never for d66. Off by default: inline dice stay text, exactly as written.
 /// </param>
-public sealed record FguExportSettings(string ModuleName, string Author, string Category, IReadOnlyList<string> Rulesets, bool WrapInlineDice = false)
+/// <param name="VisibleD66">
+/// Opt-in: d66 tables keep their own ranges (11–66) and are rolled in FGU as two visible d6, tens then units. Requires the Unique
+/// Results extension 0.10 or later, which turns on CoreRPG's d66 handling; without it FGU rolls one 66-sided die and some results
+/// look valid, so this mode does not fail safe. Off by default: d66 tables are written as d36 (the accepted export).
+/// Changes no record id, table path or Unique key.
+/// </param>
+public sealed record FguExportSettings(string ModuleName, string Author, string Category, IReadOnlyList<string> Rulesets, bool WrapInlineDice = false,
+    bool VisibleD66 = false)
 {
     public const string DefaultAuthor = "Gidubba";
     public const string DefaultCategory = "Gidubba";
@@ -32,9 +39,10 @@ public sealed record FguExportSettings(string ModuleName, string Author, string 
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     public bool Equals(FguExportSettings? other) => other is not null && ModuleName == other.ModuleName && Author == other.Author
-        && Category == other.Category && Rulesets.SequenceEqual(other.Rulesets) && WrapInlineDice == other.WrapInlineDice;
+        && Category == other.Category && Rulesets.SequenceEqual(other.Rulesets) && WrapInlineDice == other.WrapInlineDice
+        && VisibleD66 == other.VisibleD66;
 
-    public override int GetHashCode() => HashCode.Combine(ModuleName, Author, Category, RulesetText, WrapInlineDice);
+    public override int GetHashCode() => HashCode.Combine(ModuleName, Author, Category, RulesetText, WrapInlineDice, VisibleD66);
 }
 
 /// <summary>

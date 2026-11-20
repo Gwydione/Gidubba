@@ -17,6 +17,7 @@ public sealed class FguExportReviewViewModel : ObservableObject
     private readonly Action<string> _copyText;
     private string _moduleName, _author, _category, _rulesets;
     private bool _wrapInlineDice;
+    private bool _visibleD66;
     private string _copyMessage = "";
     private FguTopicFilter? _selectedFilter;
     private FguTableReport? _selectedTable;
@@ -34,6 +35,7 @@ public sealed class FguExportReviewViewModel : ObservableObject
         _category = settings.Category;
         _rulesets = settings.RulesetText;
         _wrapInlineDice = settings.WrapInlineDice;
+        _visibleD66 = settings.VisibleD66;
         CopyReportCommand = new RelayCommand(CopyReport);
         Rebuild();
     }
@@ -50,9 +52,12 @@ public sealed class FguExportReviewViewModel : ObservableObject
     /// <summary>Opt-in: inline dice become FGU rolls (never d66). Off by default.</summary>
     public bool WrapInlineDice { get => _wrapInlineDice; set { if (Set(ref _wrapInlineDice, value)) Rebuild(); } }
 
+    /// <summary>Opt-in: d66 tables keep their ranges and are rolled as two d6; requires Unique Results 0.10+. Off by default (d36).</summary>
+    public bool VisibleD66 { get => _visibleD66; set { if (Set(ref _visibleD66, value)) Rebuild(); } }
+
     /// <summary>The settings as the review shows them now (what a save remembers).</summary>
     public FguExportSettings Settings => new(ModuleName, Author.Trim(), Category.Trim(),
-        FguExportSettings.ParseRulesets(Rulesets), WrapInlineDice);
+        FguExportSettings.ParseRulesets(Rulesets), WrapInlineDice, VisibleD66);
 
     public FguExportResult Result { get; private set; } = null!;
     public FguExportReport Report => Result.Report;
@@ -175,7 +180,7 @@ public sealed class FguExportReviewViewModel : ObservableObject
         (FguTopic.Unique, "Unique rows"),
         (FguTopic.Gap, "Gaps (FGU error line)"),
         (FguTopic.Ends, "Ends and modifiers differ"),
-        (FguTopic.D66, "d66 converted to d36"),
+        (FguTopic.D66, "d66 tables"),
         (FguTopic.Brackets, "[Brackets] kept as text"),
         (FguTopic.Formatting, "Bold or italic lost"),
         (FguTopic.Link, "Links written as text"),

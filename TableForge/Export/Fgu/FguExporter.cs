@@ -17,6 +17,11 @@ public static class FguExporter
         + "the same module name. A Collection imported from a .tfcollection file gets new row keys, so a module exported after an import "
         + "starts its Unique tables fresh.";
 
+    public const string VisibleD66Warning = "Visible d66 is on: d66 tables are rolled as two d6 (tens, then units) and REQUIRE the Unique Results "
+        + "extension 0.10 or later, enabled in the campaign. Without it FGU rolls one 66-sided die: rolls of 1–10 show a warning row and some others "
+        + "\"Unable to find result row or column\", but the rest show ordinary-looking results with the wrong odds. Nothing in the module can "
+        + "prevent that, so only use this mode where the extension is always enabled.";
+
     public const string ModifierWarning = "Modifiers and Clamp to Range: FGU looks up any total beyond a table's first or last row at that row, as if "
         + "Clamp to Range were always on. So a total that a modifier pushes past the dice (FGU's modifier box adds to the Roll button; /rollon and "
         + "links add none) shows the first or last row in FGU, where Gidubba without Clamp shows No Match. Gaps, and rolls of the dice themselves "
@@ -85,6 +90,7 @@ public static class FguExporter
             warnings.Insert(0, LibraryWarning);
             warnings.Insert(0, ExtensionWarning);
         }
+        if (settings.VisibleD66 && tables.Any(t => t.Dice == "d66")) warnings.Insert(0, VisibleD66Warning);
         if (tables.Count > 0) warnings.Add(ModifierWarning);
 
         byte[]? module = null;

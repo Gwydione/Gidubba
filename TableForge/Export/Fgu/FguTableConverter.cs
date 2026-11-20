@@ -37,7 +37,13 @@ public sealed record FguLink(string Name, FguLinkMode Mode, string? Record = nul
 /// beyond the first and last rows up at those rows, so it is exact.</item>
 /// <item>A d66 table becomes a d36 table: the 36 legal results numbered 11→1 … 66→36, each with weight 1/36, and every result
 /// labelled with its d66 numbers.</item>
-/// <item>Gaps and differences at the ends are reported, never filled: FGU has no "No Match".</item>
+/// <item>With the opt-in visible d66 (<see cref="FguExportSettings.VisibleD66"/>) the same d36 rows are built, so every split, row
+/// order and Unique key is the d36 export's, and only then is each row's range written back as d66 numbers (d36 1–6 → 11–16).
+/// The dice are "d66", which the Unique Results extension (0.10+) rolls as two visible d6. A safety row 1–10 comes first: it
+/// is the only row an absent extension's single 66-sided die can reach silently otherwise (CoreRPG shows the lowest row for
+/// totals below it). It does not make absence safe: 11–66 still look valid without the extension.</item>
+/// <item>Gaps and differences at the ends are reported, never filled: FGU has no "No Match". (The safety row is not a gap
+/// filler: no d66 value reaches it.)</item>
 /// </list>
 /// </summary>
 public static class FguTableConverter
@@ -53,6 +59,23 @@ public static class FguTableConverter
         + "total without 3D dice animation.";
 
     public const string D66Note ="Converted from a d66 table: it is rolled as a d36, and each result starts with its d66 number.";
+
+    /// <summary>The review's note for the opt-in visible d66 (not yet live-accepted).</summary>
+    public const string VisibleD66ReviewNote = "Visible d66: kept as a d66 table with its own ranges (11–66), rolled as two d6, tens then units. "
+        + "Requires the Unique Results extension 0.10 or later in the campaign.";
+
+    public const string VisibleD66Note = "Rolled as d66: two d6, the first for tens and the second for units (3 then 5 is 35). REQUIRES the Unique Results "
+        + "extension 0.10 or later. Without it FGU rolls one 66-sided die: some rolls show the first row's warning or \"Unable to find result row "
+        + "or column\", but others show an ordinary-looking result. Results are not reliable without the extension.";
+
+    /// <summary>
+    /// The first row of a visible-d66 table (1–10): no valid d66 roll reaches it; a single 66-sided die (extension missing) or a
+    /// mistyped manual entry can. It catches only some such rolls, so it is no proof that support is enabled (see <see cref="VisibleD66Note"/>).
+    /// </summary>
+    public const string SafetyRowText = "Invalid d66 total. Check that visible-d66 support is enabled and that manual tens/units entries are valid.";
+
+    public const int SafetyRowFrom = 1;
+    public const int SafetyRowTo = 10;
     public const string ManualSelectionNote = "In Gidubba this is a manual-selection table: you choose its result rather than rolling it.";
 
     /// <summary>W4: a Unique table whose least likely row is below this probability can give up after 1,000 rerolls (spec R6).</summary>
@@ -104,6 +127,7 @@ public static class FguTableConverter
 
         // ---- Columns: each Gidubba row as an FGU range -----------------------------------------------------------------------
         var dice = table.Dice;
+        var visible = dice.IsD66 && settings.VisibleD66;
         var messages = new List<FguMessage>();
         void Add(FguMessageKind kind, FguTopic topic, string text) => messages.Add(new(kind, topic, text));
 
@@ -182,7 +206,7 @@ public static class FguTableConverter
                 text = text.Length == 0 ? linkText : $"{text}\n{linkText}";
             }
             if (text.Length == 0 && record is null) emptyRows.Add(Label(entry));
-            if (dice.IsD66 && columns.SelectMany(c => c).FirstOrDefault(c => ReferenceEquals(c.Entry, entry)) is { Entry: not null } mapped)
+            if (dice.IsD66 && !visible && columns.SelectMany(c => c).FirstOrDefault(c => ReferenceEquals(c.Entry, entry)) is { Entry: not null } mapped)
                 text = D66Label(D66(mapped.From), D66(mapped.To)) + D66Separator + text;
             cells[entry] = new FguCell(text, record);
         }
@@ -191,13 +215,27 @@ public static class FguTableConverter
             s.Covering.Select(e => e is null ? new FguCell("") : cells[e]).ToList(),
             s.Covering.OfType<TableEntry>().Where(e => e.IsUnique).Select(e => UniqueKey(e.RowKey)).Distinct().Order(StringComparer.Ordinal).ToList()))
             .ToList();
+        var rowCovering = spans.Select(s => s.Covering).ToList();
+        if (visible)
+        {
+            // The d36 rows above, unchanged but for their ranges in d66 numbers; then the safety row first (ascending order).
+            rows = rows.Select(r => r with { From = D66(r.From), To = D66(r.To) }).ToList();
+            rows.Insert(0, new FguRow(SafetyRowFrom, SafetyRowTo, sets.Select(_ => new FguCell(SafetyRowText)).ToList(), []));
+            rowCovering.Insert(0, new TableEntry?[sets.Count]);
+        }
 
         // ---- The report --------------------------------------------------------------------------------------------------
         if (fguName != FguNames.TableName(table.Name))
             Add(FguMessageKind.Warning, FguTopic.Name, $"Named \"{fguName}\" in FGU: another table in this export has the same name, and /rollon finds a table by its name.");
         else if (fguName != sourceName)
             Add(FguMessageKind.Conversion, FguTopic.Name, $"Named \"{fguName}\" in FGU (on one line).");
-        if (dice.IsD66)
+        if (visible)
+        {
+            Add(FguMessageKind.Warning, FguTopic.D66, VisibleD66ReviewNote + " Without it FGU rolls one 66-sided die and some results look valid; "
+                + $"a first row {SafetyRowFrom}–{SafetyRowTo} shows a warning for the rolls it can catch.");
+            Warn(messages, FguTopic.D66, unreachableD66, "covers no result a d66 can roll, so it isn't in the FGU table", "cover no result a d66 can roll, so they aren't in the FGU table");
+        }
+        else if (dice.IsD66)
         {
             Add(FguMessageKind.Conversion, FguTopic.D66, D66ReviewNote + " Its 36 results are numbered 1–36 in order (11 → 1 … 66 → 36); "
                 + "each result starts with its d66 number, and FGU's chat shows the d36 number rolled.");
@@ -214,7 +252,7 @@ public static class FguTableConverter
                         Add(FguMessageKind.Note, FguTopic.Columns, $"For {(dice.IsD66 ? RangeText(dice, D66(from), D66(to)) : RangeText(dice, from, to))}, \"{SetName(sets, c)}\" has no row: Gidubba shows No Match for it, FGU an empty cell.");
         }
 
-        Compare(table, rows, spans.Select(s => s.Covering).ToList(), messages);
+        Compare(table, rows, rowCovering, messages, visible);
 
         if (protectedRows.Count > 0)
             Warn(messages, FguTopic.Brackets, protectedRows.Distinct().ToList(),
@@ -253,20 +291,20 @@ public static class FguTableConverter
                 + "without it, they repeat.");
             if (table.IsManualSelection)
                 Add(FguMessageKind.Warning, FguTopic.Unique, "Unique applies to rolls only. Choosing a result by hand in FGU doesn't use it, and a manually entered used result is refused.");
-            if (MinimumRowProbability(rows, dice) is { } p && p < RareRowProbability)
+            if (MinimumRowProbability(rows, dice, visible) is { } p && p < RareRowProbability)
                 Add(FguMessageKind.Warning, FguTopic.Unique, $"Very unlikely Unique results: its least likely row has a {Percent(p)} chance. When only such rows are left, "
                     + $"a roll can give up after 1,000 rerolls without a result (a {Percent(Math.Pow(1 - p, 1000))} chance each time).");
         }
-        if (dice.IsD66) notes.Add(D66Note);
+        if (dice.IsD66) notes.Add(visible ? VisibleD66Note : D66Note);
         if (table.IsManualSelection) notes.Add(ManualSelectionNote);
 
         var fgu = new FguTable(source.Key, recordId, fguName, category, TableDescription.Normalize(table.Description),
-            dice.IsD66 ? "d36" : DiceText(dice), dice.IsD66 ? 0 : dice.Modifier,
+            visible ? "d66" : dice.IsD66 ? "d36" : DiceText(dice), dice.IsD66 ? 0 : dice.Modifier,
             sets.Select((s, i) => SetName(sets, i, single: "Result")).ToList(), rows, notes);
         return new(fgu, new FguTableReport(source.Key, sourceName, fguName, recordId, null, messages)
         {
             UniqueRows = uniqueEntries, Links = links, RolledLinks = rolledLinks,
-        }, spans.Select(s => s.Covering).ToList());
+        }, rowCovering);
     }
 
     /// <summary>"g" and the row key's 32 lowercase hexadecimal digits (spec M5).</summary>
@@ -336,7 +374,7 @@ public static class FguTableConverter
     /// cover the dice. Totals beyond the dice (only a modifier gets there) behave the same way in every table, so they are explained
     /// once, in <see cref="FguExporter.ModifierWarning"/>. Outcomes only change at a bound, so one value per stretch stands for it.
     /// </summary>
-    private static void Compare(RollableTable table, List<FguRow> rows, List<TableEntry?[]> covering, List<FguMessage> messages)
+    private static void Compare(RollableTable table, List<FguRow> rows, List<TableEntry?[]> covering, List<FguMessage> messages, bool visibleD66)
     {
         var dice = table.Dice;
         var fgu = rows.Select(r => (r.From, r.To)).ToList();
@@ -358,7 +396,7 @@ public static class FguTableConverter
 
         if (dice.IsD66)
         {
-            foreach (var v in D66Values) Check(v, v, v, D36(v));
+            foreach (var v in D66Values) Check(v, v, v, visibleD66 ? v : D36(v));
         }
         else
         {
@@ -443,22 +481,25 @@ public static class FguTableConverter
     // ---- Probabilities (W4) ---------------------------------------------------------------------------------------------
 
     /// <summary>The smallest chance among the rows the dice can reach (null when none can).</summary>
-    public static double? MinimumRowProbability(IReadOnlyList<FguRow> rows, DiceExpression dice)
+    public static double? MinimumRowProbability(IReadOnlyList<FguRow> rows, DiceExpression dice, bool visibleD66 = false)
     {
-        var p = RowProbabilities(rows, dice);
+        var p = RowProbabilities(rows, dice, visibleD66);
         var reached = p.Where(x => x > 0).ToList();
         return reached.Count == 0 ? null : reached.Min();
     }
 
-    /// <summary>The chance of each FGU row for one roll of the FGU dice (d36 for a d66 table), by CoreRPG's lookup.</summary>
-    public static double[] RowProbabilities(IReadOnlyList<FguRow> rows, DiceExpression dice)
+    /// <summary>
+    /// The chance of each FGU row for one roll of the FGU dice, by CoreRPG's lookup: for a d66 table, d36 1–36, or with
+    /// <paramref name="visibleD66"/> the 36 d66 values 11–66 (the safety row 1–10 gets none).
+    /// </summary>
+    public static double[] RowProbabilities(IReadOnlyList<FguRow> rows, DiceExpression dice, bool visibleD66 = false)
     {
         var result = new double[rows.Count];
         var fgu = rows.Select(r => (r.From, r.To)).ToList();
         if (dice.IsD66)
         {
-            for (var v = 1; v <= 36; v++)
-                if (FguLookup.Row(fgu, v) is { } i) result[i] += 1.0 / 36;
+            for (var n = 1; n <= 36; n++)
+                if (FguLookup.Row(fgu, visibleD66 ? D66(n) : n) is { } i) result[i] += 1.0 / 36;
             return result;
         }
         var distribution = Distribution(dice);

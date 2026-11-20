@@ -35,6 +35,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Label Grid.Row="0" Grid.Column="0" Content="_Module name:" Target="{Binding ElementName=ModuleNameBox}" Padding="0,3,8,3" />
             <TextBox x:Name="ModuleNameBox" Grid.Row="0" Grid.Column="1" Text="{Binding ModuleName, UpdateSourceTrigger=LostFocus}" Margin="0,2,12,2"
@@ -50,6 +51,9 @@
             <CheckBox x:Name="WrapInlineDiceBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,6,0,0" IsChecked="{Binding WrapInlineDice}"
                       Content="Let FGU roll inline dice in results (writes 2d6 as [2d6]; never d66)"
                       ToolTip="Off: inline dice stay text, exactly as written. On: FGU shows a rolled number in their place." />
+            <CheckBox x:Name="VisibleD66Box" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,4,0,0" IsChecked="{Binding VisibleD66}"
+                      Content="Roll d66 tables as two visible d6 (requires Unique Results 0.10 or later)"
+                      ToolTip="Off: d66 tables are written as d36 (works everywhere). On: they keep their 11–66 ranges and FGU throws tens and units. Without the extension FGU rolls one 66-sided die and some results look valid: this does not fail safe." />
         </Grid>
 
         <TextBlock x:Name="FguSummary" Grid.Row="2" Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />

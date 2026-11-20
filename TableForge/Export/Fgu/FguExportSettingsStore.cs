@@ -53,6 +53,7 @@ public sealed class FguExportSettingsStore(string dataFolder)
                 ["category"] = s.Category,
                 ["rulesets"] = new JsonArray(s.Rulesets.Select(r => (JsonNode?)JsonValue.Create(r)).ToArray()),
                 ["wrapInlineDice"] = s.WrapInlineDice,
+                ["visibleD66"] = s.VisibleD66,
             };
         var json = new JsonObject { ["format"] = Format, ["collections"] = collections };
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -70,6 +71,7 @@ public sealed class FguExportSettingsStore(string dataFolder)
             entry["author"]?.GetValue<string>() is { Length: > 0 } author ? author : FguExportSettings.DefaultAuthor,
             entry["category"]?.GetValue<string>() is { Length: > 0 } category ? category : FguExportSettings.DefaultCategory,
             rulesets.Count > 0 ? rulesets : FguExportSettings.DefaultRulesets,
-            entry["wrapInlineDice"]?.GetValue<bool>() ?? false);
+            entry["wrapInlineDice"]?.GetValue<bool>() ?? false,
+            entry["visibleD66"]?.GetValue<bool>() ?? false);
     }
 }
