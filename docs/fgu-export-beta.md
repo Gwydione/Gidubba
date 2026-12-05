@@ -60,9 +60,12 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
   A first **safety row** (1–10, no keys) reads "Invalid d66 total. Check that visible-d66 support is enabled and that manual
   tens/units entries are valid." It shifts row node names by one, which doesn't affect used state (it is keyed by Unique key).
   The "d66 x–y ·" text prefix is dropped, because the range column shows the d66 numbers. **It requires the extension and does
-  not fail safe.** Without the extension FGU rolls one 66-sided die. Rolls of 1–10 show the safety row, unreachable values
-  print FGU's error, and the other 36 of 66 rolls show ordinary-looking results. The report carries a module warning, a
-  per-table warning and a Notes line. Contract: Unique Results `docs/visible-d66-contract.md`. Live-accepted on 2026-11-20.
+  not fail safe.** Without the extension FGU rolls one 66-sided die, uniformly 1–66, and rolls of 1–10 show the safety row.
+  What the values a d66 can't roll (17–20, 27–30 … 57–60) show depends on row coverage: where no row covers them, FGU prints
+  its "Unable to find result row or column" error; where a row's range spans them (e.g. 11–23), they give a plausible-looking
+  result with the wrong probabilities. The 36 legal values also show ordinary results. The report carries a module warning, a
+  per-table warning and a Notes line. Contract: Unique Results `docs/visible-d66-contract.md`. Live-accepted on 2026-11-20
+  with Unique Results 0.10.0. The d36 default was accepted on 2026-11-19 with 0.9.2.
 * Gaps and end differences (Clamp off, rows not covering the dice) are **reported per table, never filled**.
 * Totals a modifier pushes beyond the dice behave the same in every table (FGU looks them up at the first or last row, as if Clamp
   to Range were on), so they are explained once, in a module-wide warning, not per table.

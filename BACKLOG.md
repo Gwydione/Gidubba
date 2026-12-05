@@ -47,9 +47,11 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 ## FGU export (private beta)
 
 - **Accepted:**
-  - d36 default: live-accepted 20/20 on 2026-11-19.
-  - Opt-in visible d66: live-accepted on 2026-11-20 with Unique Results 0.10.0.
-- **Scope:** the PO plays before the exporter expands, so no new exporter features.
+  - d36 default: live-accepted 20/20 on 2026-11-19, with Unique Results 0.9.2, in a disposable ArgosaSolo campaign.
+  - Opt-in visible d66: live-accepted separately on 2026-11-20, with Unique Results 0.10.0.
+- **Disposition (PO, 2026-12-05):** private, unreleased development. The PO plays before the exporter expands, so no new
+  exporter features. The live checks still outstanding (here and in Unique Results' `BACKLOG.md`) are future
+  release-readiness work.
 - **Where things are documented:** behaviour, identity scheme and known limitations are in `docs/fgu-export-beta.md`. The
   contract is in the Unique Results project.
 
@@ -81,13 +83,23 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
    - a locked Credits & Licensing record (`reference.encounters.credits_licensing`) with a library link;
    - a zip without compression.
 
-   A plain re-export loses these. Decide whether the exporter offers a display name, author and credits record, or the
-   repackaging stays a documented downstream step. Module name and record ids must not change (Argosa links to
-   `reference.tables.id-…@Tales of Argosa - Gidubba Tables`).
+   A plain re-export loses these. This is a future product decision (PO, 2026-12-05): either the exporter offers a display
+   name, author and credits record, or the repackaging stays a documented downstream step. Module name and record ids must
+   not change (Argosa links to `reference.tables.id-…@Tales of Argosa - Gidubba Tables`).
 10. **Personal tables in FGU: editability and Unique Results configuration visibility** (Argosa backlog). The exporter writes
     read-only module data (`<reference static="true">`), so exported tables can't be edited in FGU. Whether exported or
     personal tables should be editable, and how their Unique settings should be seen, is an open question shared with the
     Unique Results project.
+11. **Basic Card Tables card-deck export: deferred decision** (Unique Results PROPOSAL D11; integration spec M16 and F2).
+    - **What exists:** only the P2 prototype, a probe generator and validator in `C:\Gidubba-FGU-Investigation\P2`. No
+      card-deck export option has ever shipped in Gidubba, so the "existing option" M16 refers to exists only there.
+    - **Rule if it were built:** only tables where every row is Unique, equally weighted and with identical boundaries are
+      eligible. It needs Basic Card Tables, an editable path and no dice node; never bundle that extension.
+    - **Decision:** D11 (drop the card-deck approach in favour of the Unique Results fields) is deferred until the
+      integration has passed its FGU acceptance; M16/F2 (keep or retire it as a choice) is the PO's call at that point.
+12. **Live-unverified: switching an existing campaign between d36 and visible d66.** Re-exporting a module in the other mode
+    should keep its used results, because Unique keys and record ids are unchanged. This was never run live. Check it before
+    the release.
 
 ## Historical requests: status, checked against source on 2026-12-05
 
@@ -100,10 +112,10 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 | Multi-roll convenience | Shipped in rc15: README "Several rolls at once" |
 | Optional modified-result clamping | Shipped: "Clamp to table range", per table |
 | Questline clipboard export | Copy Table Text (Spaces) shipped in rc22 (PR #1). **Open:** Questline import was never verified, and there is no Questline-specific format |
-| Matrix / two-axis rollable tables | **Open, undefined:** no spec, investigation or code found. Needs a PO definition before any assessment |
+| Matrix / two-axis rollable tables | **Deferred (PO, 2026-12-05), undefined:** no spec, investigation or code found. Needs a PO definition before any assessment |
 | Personal table editability, Unique Results configuration visibility | Item 10 |
 
-## Deferred investigations (no work authorized)
+## Deferred investigations (PO, 2026-12-05: deferred; no work authorized)
 
 - **macOS.** M1 was paused on 2026-10-15, waiting on tester feedback.
   - Findings:
@@ -111,16 +123,18 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
     - E3 Avalonia rich text: CONDITIONAL PASS;
     - E4 Avalonia embedded dddice: CONDITIONAL PASS;
     - E1 dddice in WebKit: report in its folder.
-  - Evidence:
-    - `C:\TableForge-CrossPlatform-Architecture-Review` (decision brief; no decision made);
-    - `C:\TableForge-E1…E4-*`;
-    - `C:\TableForge-M1-macOS-Validation\M1-RESUME-CHECKPOINT.md`;
+  - Evidence (the local folders were removed on 2026-12-05; their source, reports and results are archived without build
+    caches):
+    - pCloud `Investigations\Cross-platform-experiments.zip`: the architecture review (decision brief; no decision made)
+      and E1–E4;
+    - pCloud `Investigations\macOS-M1-validation.zip` (start with `M1-RESUME-CHECKPOINT.md`);
     - GitHub `Gwydione/tableforge-m1-mac-check` (`e0e5c25`);
     - tester packages in OneDrive `Documents\TableForge\send-to-testers`.
-- **Linux.** An unofficial port, origin unknown, is in `Downloads\Gidubba-gidduba-linux.zip`. Its HTTP 402 room-limit report
-  led to the 1.5.1 dddice room fix. No decision yet.
-- **Image import** (`C:\Projects\TableForge.ImageSpike\REPORT.md`). Question: is a table image cheaper to correct than to
-  retype? Mean over 12 upright images, structure/text scores:
+- **Linux.** An unofficial port, origin unknown, is in `Downloads\Gidubba-gidduba-linux.zip` (also on pCloud). Its HTTP 402
+  room-limit report led to the 1.5.1 dddice room fix. No decision yet.
+- **Image import** (`C:\Projects\TableForge.ImageSpike\REPORT.md`; Python environments removed, the full spike is in pCloud
+  `Investigations\ImageSpike.zip`). Question: is a table image cheaper to correct than to retype? Mean over 12 upright images,
+  structure/text scores:
   - PP-StructureV3 (GPU): 0.716 / 0.979;
   - Tesseract: 0.688 / 0.926;
   - Azure: written but not run.
@@ -132,14 +146,25 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 ## Records and protected material
 
 - **Release procedure:** README "Producing the release", `docs/RELEASE_TESTING.md`, `publish.ps1`.
-  - `publish.ps1` deletes `publish\release` on every run.
-  - Accepted packages live on the GitHub release and in `C:\Gidubba-<version>-Release`.
+  - `publish.ps1` deletes `publish\release` on every run, so `publish\` is never an archive.
+  - Accepted packages live on the GitHub release, in `C:\Gidubba-<version>-Release` (current release only) and in pCloud
+    `Releases\` (stable 1.0.0–1.6.0; pre-release RCs are on GitHub only).
 - **Routine data backup:** README "Your data and backups". Copy to OneDrive `Documents\TableForge Backup\<date>`.
-  - Recovery checkpoint: `Gidubba-Recovery-2026-12-05` in that folder, with `SHA256SUMS.txt`.
+- **Recovery locations:**
+  - OneDrive `Documents\TableForge Backup\Gidubba-Recovery-2026-12-05`: the pre-reconciliation checkpoint, kept unchanged.
+  - OneDrive `Documents\TableForge Backup\Gidubba-Final-2026-12-05`: the final reconciled git bundles and the 1.4
+    acceptance test data.
+  - pCloud `P:\RPG Frequencies\Gidubba`, the long-term copy:
+    - `Source\`: final bundles and the pre-history-rewrite repository;
+    - `Releases\`;
+    - `Private-beta\`: the accepted FGU beta build, the visible-d66 worktree build, fixtures and the rollback pair;
+    - `Recovery\`: app data without WebView2 or the dddice login, personal collections, and the 1.4 acceptance test
+      data (pristine 1.3 database and owner test data, kept apart from production);
+    - `Investigations\`.
 - **Accepted FGU beta artifacts (not in git):**
-  - `C:\Gidubba-FGU-Investigation\P3-beta\ACCEPTED-2026-11-19`;
+  - `C:\Gidubba-FGU-Investigation\P3-beta\ACCEPTED-2026-11-19` (d36 build and module, with Unique Results 0.9.2);
   - visible-d66 fixtures and RC: `C:\Projects\visible-d66-fixtures`;
-  - rollback copies: `C:\Projects\fgu-backups`.
+  - rollback pair (d36 module `176281ba…` plus Unique Results 0.9.2 `47ce6366…`): `C:\Projects\fgu-backups`.
   - The investigation's own `BACKLOG.md` is superseded by this file.
 - **Compatibility that must not change:**
   - `TableForge.exe` and its install folder;
@@ -148,4 +173,5 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
   - `.tfcollection` v1–v3 and schema 12;
   - the FGU identity scheme;
   - the module name *Tales of Argosa - Gidubba Tables*.
-- **Parked:** `stash@{0}` (diagnostic dddice RollTiming) must never ship. It is also in the recovery bundle.
+- **Dropped 2026-12-05:** the diagnostic dddice RollTiming stash (never to ship). It can be recovered as `refs/stash` from
+  the Gidubba bundles.
