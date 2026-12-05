@@ -1,10 +1,14 @@
 # Export to Fantasy Grounds Unity (private beta)
 
-Status: private beta, not released. **Live FGU acceptance passed 20/20 on 2026-11-19** (FGU, ArgosaSolo ruleset, Unique Results 0.9.2;
-private record in `C:\Gidubba-FGU-Investigation\P3-beta\LIVE-CHECKLIST.md`).
+Status: private beta on `master`, **not in any public release** (public Gidubba 1.6.0 has no FGU export; the version is not
+bumped). **Live FGU acceptance passed 20/20 on 2026-11-19** for the default d36 export (FGU, ArgosaSolo ruleset, Unique Results
+0.9.2; private record in `C:\Gidubba-FGU-Investigation\P3-beta\LIVE-CHECKLIST.md`). The opt-in visible d66 was live-accepted on
+2026-11-20 with Unique Results 0.10.0. The exact accepted builds and modules are kept outside git (see `BACKLOG.md`, Records).
 
-Contract: *Gidubba → Fantasy Grounds Unity: Unique Results integration specification* 1.0.1 (contract unchanged since 1.0; it
-describes Unique Results 0.9.2). Background: P1 `FINDINGS.md` (native export) and P2 `FINDINGS-P2.md` (Basic Card Tables).
+Contract: *Gidubba → Fantasy Grounds Unity: Unique Results integration specification* 1.0.1. The contract is unchanged since 1.0,
+and the spec describes Unique Results 0.9.2, which is all the default export needs. Visible d66 adds Unique Results'
+`docs/visible-d66-contract.md` and needs 0.10 or later. Both documents are kept in the Unique Results repository.
+Background: P1 `FINDINGS.md` (native export) and P2 `FINDINGS-P2.md` (Basic Card Tables). Open exporter work: `BACKLOG.md`.
 
 ## What it does
 

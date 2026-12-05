@@ -79,6 +79,10 @@ its TableForge name so that upgrading finds your data:
 - **Open Data Folder**, at the bottom of the Gidubba window, opens it.
 - **Uninstalling Gidubba does not delete this folder.** Reinstalling finds your tables again automatically.
 - **To back up**, close Gidubba and copy the whole folder somewhere safe. To restore, put it back.
+- **A smaller routine backup** is `tableforge.db` plus the small `.txt`, `.json` and `.html` settings files beside it, and any
+  `.tfcollection` files you keep elsewhere. Two items can be left out:
+  - `WebView2` is only a browser profile for drawing dice.
+  - `dddice-account.json` can be read only by your Windows user on that PC. After a restore, connect dddice again.
 - When a newer version needs to update your data's format, Gidubba first saves an automatic safety copy of your
   database beside it (and changes nothing if it cannot). The older version cannot open the updated data; going back
   means restoring that copy. Gidubba 1.4.0 is such an update (see [Data folder details](#data-folder-details)).

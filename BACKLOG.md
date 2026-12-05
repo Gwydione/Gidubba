@@ -1,0 +1,151 @@
+# Gidubba backlog
+
+The maintained list of outstanding work, deferred decisions and open questions. Shipped work is in `CHANGELOG.md` and
+`docs/release-notes/`. Nothing here is authorized for implementation; the product owner (PO) sets each release's scope.
+The Unique Results FGU extension is a separate project with its own `BACKLOG.md`; it is cross-referenced here, not repeated.
+
+## Baseline (2026-12-05)
+
+- **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
+- **`master`:** 1.6.0 plus the unreleased FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66).
+  The version stays 1.6.0 and nothing is pushed. See `docs/fgu-export-beta.md`.
+
+## Known defects (pre-existing since 1.4.0; PO-recorded 2026-11-10)
+
+1. **Remove Empty Rows clipped.** At narrow widths (e.g. 1000×640) the Review/Edit cleanup row's last buttons are clipped at
+   the pane edge (the row is a horizontal `StackPanel`, `Views/ReviewView.xaml`).
+2. **Edit → Cancel navigation.** Cancel reopens `Target` (`MainViewModel` passes `OpenSelectedTable` to the editor). It does
+   nothing if the sidebar's folder or search hides the edited table, and opens a different table if another row was
+   arrow-highlighted while editing.
+
+## Test infrastructure
+
+3. **`RichTextPerformanceTests` is load-sensitive.** It still has absolute limits (ms per formatted row, keystroke < 250 ms)
+   calibrated on an idle machine, and fails under normal desktop load (also on v1.5.0). Make it load-tolerant: ratios,
+   retries, or an opt-in performance category outside the release gate.
+
+## For consideration in 1.7 (PO decision 2026-11-15; no code authorized)
+
+4. **Contextual linked-result presentation** in the Complete Result. Example: 2D6 Dungeon L1SR 11 "…roll on GOT1" → GOT1
+   "Intuneric the Murk". Evaluate these together; one presentation may not fit every table:
+   - (A) annotation in place ("roll on GOT1 → Intuneric the Murk"), never removing author text. About 145 of 153 2D6
+     entries can be located.
+   - (C) explicit author placeholders (e.g. `{GOT1}`), which the PO reconfirmed at 1.6 acceptance. This affects the trail,
+     the exports, PUM and the overlay; a per-entry option would need a schema change.
+   - **Rejected:** automatic prose substitution by grammar matching. Of 342 real linked entries, only 127 match strictly;
+     of those, 72 read well, 44 become fragments, 10 run on and 1 is broken.
+   - **Fallback** stays 1.6's separate parts: multi-table instructions, modifiers ("L1W -1"), conditional wording,
+     multi-result-set targets, several rolls and deep chains.
+   - **Copy rule:** Copy Complete Result copies exactly the assembled text the panel shows (no display-only captions or
+     pending notes). Display and Copy must use the same assembled content.
+   - **Named result-set labels** ("Room:", "Encounter:") stay as in 1.6 and could be revisited with 1.7.
+5. **Deferred by the PO (1.6+), not implemented:**
+   - Edit/Cancel resetting the trail;
+   - link markers in the Roll listing;
+   - standalone dice-line parsing.
+
+## FGU export (private beta)
+
+- **Accepted:**
+  - d36 default: live-accepted 20/20 on 2026-11-19.
+  - Opt-in visible d66: live-accepted on 2026-11-20 with Unique Results 0.10.0.
+- **Scope:** the PO plays before the exporter expands, so no new exporter features.
+- **Where things are documented:** behaviour, identity scheme and known limitations are in `docs/fgu-export-beta.md`. The
+  contract is in the Unique Results project.
+
+6. **Release decision.** The exporter is not in any public release. Shipping it needs the PO's decision on the version, the
+   notes and the user documentation.
+7. **B1: identity across `.tfcollection` releases** (PO, 2026-11-19).
+   - **Goal:** FGU used state survives a collection being released as `.tfcollection` and imported again.
+   - **Today:** import gives every row a new key (`newRowKeys: true`; test `An_imported_table_gets_new_keys…`), and the file
+     carries no ids or keys (`Used_results_never_reach_the_file…`). Table ids in the file are positional (`t1`, `t2`…).
+   - **The 1.4.0 rationale still holds:**
+     - an imported table is a new table with no used results;
+     - files carry content only;
+     - within a library, a key names exactly one row.
+   - **To investigate before any change:**
+     - duplicate imports of one release;
+     - copied tables;
+     - import into a new collection or over an older one;
+     - edits after import;
+     - a v4 format with optional identity fields (older versions must refuse it or ignore it safely);
+     - the exporter's record ids;
+     - the tests that would change (portable round-trip tests).
+   - The extension's side is its limitation D13, which is accepted for v1.
+8. **B2: stable FGU record ids.** Done for library-backed exports (`id-` + table database id). Still open: the identity a
+   table gets when it has none, which belongs with B1.
+9. **Module metadata and credits.** The module installed for Tales of Argosa (`ea03a597…`) is this exporter's visible-d66
+   output (`b5608699…`) with identical tables, ids and keys. It was then repackaged outside Gidubba:
+   - display name "Gidubba Tables for ArgosaSolo (compatible with Tales of Argosa)";
+   - author "Gwydion (community adaptation, CC BY-SA 4.0)";
+   - a locked Credits & Licensing record (`reference.encounters.credits_licensing`) with a library link;
+   - a zip without compression.
+
+   A plain re-export loses these. Decide whether the exporter offers a display name, author and credits record, or the
+   repackaging stays a documented downstream step. Module name and record ids must not change (Argosa links to
+   `reference.tables.id-…@Tales of Argosa - Gidubba Tables`).
+10. **Personal tables in FGU: editability and Unique Results configuration visibility** (Argosa backlog). The exporter writes
+    read-only module data (`<reference static="true">`), so exported tables can't be edited in FGU. Whether exported or
+    personal tables should be editable, and how their Unique settings should be seen, is an open question shared with the
+    Unique Results project.
+
+## Historical requests: status, checked against source on 2026-12-05
+
+| Request | Status |
+|---|---|
+| Contextual linked and inline dice results | Complete Result shipped in 1.6.0; contextual presentation is item 4 |
+| OBS Complete Result | Shipped in 1.6.0 ("Overlay shows: Complete result"; Latest roll stays the default) |
+| Temporary situational modifiers | Shipped (rc11; entry fix rc26): README "Situational modifier" |
+| Bulk joining of selected text | Shipped in rc10: Paste Table "Join Lines"/Ctrl+J joins a selection. Review joins one row into the row above |
+| Multi-roll convenience | Shipped in rc15: README "Several rolls at once" |
+| Optional modified-result clamping | Shipped: "Clamp to table range", per table |
+| Questline clipboard export | Copy Table Text (Spaces) shipped in rc22 (PR #1). **Open:** Questline import was never verified, and there is no Questline-specific format |
+| Matrix / two-axis rollable tables | **Open, undefined:** no spec, investigation or code found. Needs a PO definition before any assessment |
+| Personal table editability, Unique Results configuration visibility | Item 10 |
+
+## Deferred investigations (no work authorized)
+
+- **macOS.** M1 was paused on 2026-10-15, waiting on tester feedback.
+  - Findings:
+    - E2 PDF clipboard: fails across readers;
+    - E3 Avalonia rich text: CONDITIONAL PASS;
+    - E4 Avalonia embedded dddice: CONDITIONAL PASS;
+    - E1 dddice in WebKit: report in its folder.
+  - Evidence:
+    - `C:\TableForge-CrossPlatform-Architecture-Review` (decision brief; no decision made);
+    - `C:\TableForge-E1…E4-*`;
+    - `C:\TableForge-M1-macOS-Validation\M1-RESUME-CHECKPOINT.md`;
+    - GitHub `Gwydione/tableforge-m1-mac-check` (`e0e5c25`);
+    - tester packages in OneDrive `Documents\TableForge\send-to-testers`.
+- **Linux.** An unofficial port, origin unknown, is in `Downloads\Gidubba-gidduba-linux.zip`. Its HTTP 402 room-limit report
+  led to the 1.5.1 dddice room fix. No decision yet.
+- **Image import** (`C:\Projects\TableForge.ImageSpike\REPORT.md`). Question: is a table image cheaper to correct than to
+  retype? Mean over 12 upright images, structure/text scores:
+  - PP-StructureV3 (GPU): 0.716 / 0.979;
+  - Tesseract: 0.688 / 0.926;
+  - Azure: written but not run.
+- **PUM Companion.**
+  - Export shipped in 1.1.0, nested `{{…}}` rolls in 1.3.0; the investigation is closed (`C:\TableForge-PUM-Investigation`).
+  - Residual: the one-time OBAC bundle (39 tables) was never approved or generated.
+  - The Yes/No Oracle is on hold: the rulebook says d6, but the collection's table #165 has a d4 mis-entry, not corrected.
+
+## Records and protected material
+
+- **Release procedure:** README "Producing the release", `docs/RELEASE_TESTING.md`, `publish.ps1`.
+  - `publish.ps1` deletes `publish\release` on every run.
+  - Accepted packages live on the GitHub release and in `C:\Gidubba-<version>-Release`.
+- **Routine data backup:** README "Your data and backups". Copy to OneDrive `Documents\TableForge Backup\<date>`.
+  - Recovery checkpoint: `Gidubba-Recovery-2026-12-05` in that folder, with `SHA256SUMS.txt`.
+- **Accepted FGU beta artifacts (not in git):**
+  - `C:\Gidubba-FGU-Investigation\P3-beta\ACCEPTED-2026-11-19`;
+  - visible-d66 fixtures and RC: `C:\Projects\visible-d66-fixtures`;
+  - rollback copies: `C:\Projects\fgu-backups`.
+  - The investigation's own `BACKLOG.md` is superseded by this file.
+- **Compatibility that must not change:**
+  - `TableForge.exe` and its install folder;
+  - the data folder and `TABLEFORGE_DATA_DIR`;
+  - the installer `AppId`;
+  - `.tfcollection` v1–v3 and schema 12;
+  - the FGU identity scheme;
+  - the module name *Tales of Argosa - Gidubba Tables*.
+- **Parked:** `stash@{0}` (diagnostic dddice RollTiming) must never ship. It is also in the recovery bundle.
