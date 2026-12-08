@@ -66,6 +66,9 @@ Code: `TableForge/Export/Fgu/` (engine), `TableForge/Export/FguExportSource.cs` 
   result with the wrong probabilities. The 36 legal values also show ordinary results. The report carries a module warning, a
   per-table warning and a Notes line. Contract: Unique Results `docs/visible-d66-contract.md`. Live-accepted on 2026-11-20
   with Unique Results 0.10.0. The d36 default was accepted on 2026-11-19 with 0.9.2.
+* **Switching modes in an existing campaign** was live-accepted on 2026-12-08 in FGU 5.1.18 with `ArgosaSolo_Test` and
+  Unique Results 0.10.0. The synthetic Omens d66 round trip preserved both used keys, refused both used results, and
+  kept repeatable results available. Use the same module name and library-backed table and row identities. See BACKLOG #12.
 * Gaps and end differences (Clamp off, rows not covering the dice) are **reported per table, never filled**.
 * Totals a modifier pushes beyond the dice behave the same in every table (FGU looks them up at the first or last row, as if Clamp
   to Range were on), so they are explained once, in a module-wide warning, not per table.

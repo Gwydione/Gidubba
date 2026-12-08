@@ -105,9 +105,13 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
       eligible. It needs Basic Card Tables, an editable path and no dice node; never bundle that extension.
     - **Decision:** D11 (drop the card-deck approach in favour of the Unique Results fields) is deferred until the
       integration has passed its FGU acceptance; M16/F2 (keep or retire it as a choice) is the PO's call at that point.
-12. **Live-unverified: switching an existing campaign between d36 and visible d66.** Re-exporting a module in the other mode
-    should keep its used results, because Unique keys and record ids are unchanged. This was never run live. Check it before
-    the release.
+12. **Accepted live (2026-12-08): d36 → visible d66 → d36 in the same campaign.** FGU 5.1.18, `ArgosaSolo_Test`, and
+    Unique Results 0.10.0 in permanent TEST. With the synthetic **Omens d66** fixtures, the first used key survived the
+    switch to visible d66, 11 was refused, and 51 consumed the second Unique result. Back on d36, both keys persisted,
+    totals 1 and 25 were refused, and repeatable total 7 worked with the count still 2 of 2. Both persisted keys were
+    verified against the d36 fixture after closing FGU. The known clipped Unique heading remains cosmetic (UR-1).
+    The disposable campaign is retained outside active TEST at
+    `C:/Projects/Argosa-FGU/argosa-fgu-starter/local-evidence/2026-12-08-omens-d66-migration/`.
 
 ## Historical requests: status, checked against source on 2026-12-05
 
