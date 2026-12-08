@@ -4,11 +4,19 @@ The maintained list of outstanding work, deferred decisions and open questions. 
 `docs/release-notes/`. Nothing here is authorized for implementation; the product owner (PO) sets each release's scope.
 The Unique Results FGU extension is a separate project with its own `BACKLOG.md`; it is cross-referenced here, not repeated.
 
-## Baseline (2026-12-05)
+## Baseline (2026-12-08)
 
 - **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
-- **`master`:** 1.6.0 plus the unreleased FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66).
-  The version stays 1.6.0 and nothing is pushed. See `docs/fgu-export-beta.md`.
+- **`master`:** 1.6.0 plus accepted, unreleased multi-column table import and the unreleased FGU export private beta
+  (`63b48ec`..`57f0439`, including opt-in visible d66). The version stays 1.6.0. See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
+
+## Multi-column import (accepted, unreleased)
+
+- All eight product acceptance scenarios passed, including imports from PDF-XChange Editor. The revised preview wording
+  passed visual acceptance. The README covers the accepted workflow and the export chooser.
+- **Public guide pending:** the updated HTML is at `C:/Users/adodg/Downloads/gidubba-guide-updated.html`. Website source
+  consolidation is separate work. Reconcile the file with the maintained website source once confirmed and publish the
+  guide alongside the app release after approval.
 
 ## Known defects (pre-existing since 1.4.0; PO-recorded 2026-11-10)
 
@@ -42,7 +50,7 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 5. **Deferred by the PO (1.6+), not implemented:**
    - Edit/Cancel resetting the trail;
    - link markers in the Roll listing;
-   - standalone dice-line parsing.
+   - standalone dice-line parsing outside a structurally matched multi-column header.
 
 ## FGU export (private beta)
 

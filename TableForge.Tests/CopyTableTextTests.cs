@@ -342,6 +342,7 @@ public class CopyTableTextViewTests
             ui.SelectTable("Weather");
             ui.Click("Roll");
             Assert.False(ui.One<ComboBox>(b => b.Name == "CopyResultSetBox").IsVisible);          // one result set: no chooser
+            Assert.False(ui.One<Label>(l => l.Name == "CopyResultSetLabel").IsVisible);
             Assert.False(ui.HasVisibleButton("Copy Table Text"));                                   // RC19: it lives under Export… here
 
             ui.ChooseExport("Copy Table Text");

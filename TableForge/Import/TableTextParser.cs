@@ -20,7 +20,8 @@ public static partial class TableTextParser
     public static TableImportDraft Parse(string? rawText)
     {
         var source = rawText ?? "";
-        var raw = LineBreak().Split(source).Select(NormalizeRaw).ToArray();
+        var sourceLines = LineBreak().Split(source).Select(NormalizeCharacters).ToArray();
+        var raw = sourceLines.Select(line => line.Trim()).ToArray();
         var lines = raw.Select(Collapse).ToArray();
 
         var draft = new TableImportDraft { SourceText = source };
@@ -42,12 +43,16 @@ public static partial class TableTextParser
         }
 
         DiceExpression? dice = DiceExpression.TryParse(draft.DiceText, out var parsed) ? parsed : null;
+        var columns = ReadColumnTable(draft, sourceLines, i, dice, out var requiresConfirmation);
+        if (columns is not null && !requiresConfirmation) return columns;
+
         var interpreter = new Interpreter(raw, lines, dice, allowHeadings: true, label: "Line", trackSourceLines: true, headingCopies);
         interpreter.Run(i);
 
         draft.ResultSets = interpreter.Sets;
         draft.Issues.AddRange(interpreter.FinishIssues());
         TryParallelOutputs(draft, raw);
+        draft.RepeatedRollProposal = columns;
         return draft;
     }
 
@@ -931,8 +936,10 @@ public static partial class TableTextParser
     }
 
     /// <summary>Removes invisible characters and turns non-breaking spaces into spaces, keeping the spacing that shows columns.</summary>
-    private static string NormalizeRaw(string line) =>
-        line.Replace(' ', ' ').Replace("﻿", "").Replace("​", "").Replace("­", "").Trim();
+    private static string NormalizeRaw(string line) => NormalizeCharacters(line).Trim();
+
+    private static string NormalizeCharacters(string line) =>
+        line.Replace(' ', ' ').Replace("﻿", "").Replace("​", "").Replace("­", "");
 
     /// <summary>Collapses runs of spaces and tabs to one space.</summary>
     private static string Collapse(string line) => Spaces().Replace(line, " ").Trim();

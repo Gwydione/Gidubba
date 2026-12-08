@@ -126,8 +126,8 @@ only the current result with programs on this computer (address `127.0.0.1`); it
 - Connecting a dddice account takes a few steps in your web browser.
 - Windows x64 only for now.
 - Only one copy of Gidubba should be open at a time, and closing the window discards unsaved Review edits without asking.
-- The parser is deliberately conservative: anything it is unsure about stays together and is flagged on the Review screen
-  instead of being guessed. Side-by-side columns that each restart at the same number are not split.
+- Some PDF readers flatten columns into a single line of text. Without clear spacing or repeated roll numbers,
+  free-text columns stay together and may need manual cleanup on the Review screen.
 - dddice accounts can use only themes with every standard die; custom dice are not supported.
 - The **Streaming Overlay** shows one current result, or one current chain. It does not grow or shrink to fit: a long
   chain needs a taller Browser Source or smaller text (Custom CSS). dddice's 3D dice can be shown in OBS only with a
@@ -395,8 +395,10 @@ d10
 3<TAB>Knife
 ```
 
-one result set at a time (with several, a chooser beside the button says which), the name, the dice, a blank line, then one
-row per line with a tab between range and result. Ranges keep how they were written (`00`, `08`, `96-00`, d66 as `11`–`66`).
+The copy contains one result set at a time: the name, the dice, a blank line, then one row per line with a tab between range
+and result. If the table has several sets, use **Result set to export** on the Roll screen or the chooser beside
+**Copy Table Text** on the Review screen. The export choice leaves rolling unchanged. Ranges keep how they were written
+(`00`, `08`, `96-00`, d66 as `11`–`66`).
 Result text is only trimmed, with line breaks and tabs turned into single spaces; links, inline-roll results, the modifier,
 clamp results, the table's description and roll history are never included, and copying changes nothing on screen.
 
@@ -807,6 +809,13 @@ settings of its own.
   before it are ignored) becomes that row's result, until the next number or range starts. A second paragraph after a
   blank line is kept but flagged (a page header or footer may have slipped in).
 - **Result set headings:** `AMBIENT`, `NOISE`, … followed by rows start separate result sets.
+- **Parallel columns with clear spacing:** Copy the title, dice and column headings, and rows together. Tabs or consistent
+  gaps can let **Interpret** put each output in its own named result set, even when the dice and column headings are on a
+  separate line. For example, `d6   Weather   Terrain` can head rows like `1   Rain   Mud`.
+- **Columns with repeated roll numbers:** If a PDF loses the spacing but keeps the same roll number in every column on
+  every row, Review may offer **Preview N columns**. Check the proposed columns against **Original text**, then choose
+  **Use columns** or **Keep original**. Using the columns replaces the draft's dice and result sets, including edits to
+  their names and rows. For best results, preview before editing.
 - **Continuation columns** (one table printed in two or more page columns, `01-02 Ael 51-52 Wulf`): joined into one result
   set in numeric order, even when extraction squeezed the columns down to single spaces, provided the whole block shows each
   column continuing exactly where the one before it ends. Spans may be written `01-02` or `01 - 02`. Single values
@@ -821,6 +830,9 @@ settings of its own.
   plain numbers beside one of those; a lone `–` may stand for "none"). The result sets are then left unnamed — name each one in
   the box above its column on the Review screen.
 - **Repeated headings** (`D100 SYLLABLE D100 SYLLABLE`) are read as one heading.
+
+One roll returns a matching result from every result set. A separate die that chooses which column to use still needs
+to be rolled and applied by hand.
 
 Anything the parser is not sure about is kept together and flagged on the Review screen: information (blue) for
 things it did and you may want to glance at, warnings (amber) for things to check.
@@ -884,7 +896,8 @@ repaired before Interpret runs, not only after:
   changed. One **Ctrl+Z** undoes the whole join. With no selection, or a selection within one line, Ctrl+J and Join
   Lines do the single-line join above.
 - **Normalize Text**: the same non-breaking-space, repeated-whitespace and `fi`/`fl` ligature fixes as Review's
-  Normalize Text, applied one line at a time so every line break is kept exactly as it was.
+  Normalize Text, applied one line at a time so every line break is kept. Try **Interpret** first for multi-column
+  tables. Normalize Text turns tabs and runs of spaces into single spaces, which can erase the gaps that mark columns.
 - **Dehyphenate**: removes PDF line-wrap hyphens from the raw text (`magnifi-` + a line break + `cent` becomes
   `magnificent`), including across the line's own line break. Ordinary hyphenated words (`well-made`, `half-orc`) are
   never touched.

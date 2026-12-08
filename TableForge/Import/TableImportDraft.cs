@@ -32,6 +32,9 @@ public sealed class TableImportDraft
     public List<ResultSetDraft> ResultSets { get; set; } = [];
     public List<ParseIssue> Issues { get; set; } = [];
 
+    /// <summary>An optional interpretation of the same source that must be explicitly accepted in Review.</summary>
+    public TableImportDraft? RepeatedRollProposal { get; internal set; }
+
     /// <summary>Starts an edit of a saved table. Range text keeps the stored display form (for example "96–00").</summary>
     public static TableImportDraft FromTable(RollableTable table) => new()
     {

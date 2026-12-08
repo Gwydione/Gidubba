@@ -190,6 +190,10 @@ public class CopyTableTextSpacesViewTests
             var savedBefore = Enumerable.Range(0, 3).Select(i => TableTextExporter.Export(ui.Db.LoadTable(id)!, ui.Db.LoadTable(id)!.ResultSets[i])).ToList();
             var chooser = ui.One<ComboBox>(b => b.Name == "CopyResultSetBox");
             Assert.True(chooser.IsVisible);
+            var label = ui.One<Label>(l => l.Name == "CopyResultSetLabel");
+            Assert.True(label.IsVisible);
+            Assert.Equal("Result set to export", label.Content);
+            Assert.Same(chooser, label.Target);
             chooser.SelectedIndex = 1;                                                              // Noise
 
             ui.ChooseExport("Copy Table Text");

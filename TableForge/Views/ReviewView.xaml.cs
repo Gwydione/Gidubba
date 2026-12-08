@@ -29,7 +29,8 @@ public partial class ReviewView : UserControl
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (FormattingKey(e.Key) is not { } action || !IsResultTextBox(Keyboard.FocusedElement)) return;
+        if (Keyboard.FocusedElement is not TextBox { IsReadOnly: false } box || !IsResultTextBox(box)
+            || FormattingKey(e.Key) is not { } action) return;
         e.Handled = true;
         ApplyFormatting(action);
     }
@@ -53,7 +54,7 @@ public partial class ReviewView : UserControl
     /// </summary>
     public void ApplyFormatting(FormattingAction action)
     {
-        if (DataContext is not ReviewViewModel vm) return;
+        if (DataContext is not ReviewViewModel { IsReviewEditable: true } vm) return;
         var box = Keyboard.FocusedElement as TextBox;
         if (!IsResultTextBox(box)) box = null;
         vm.ApplyFormatting(box?.DataContext as EntryRowViewModel, box?.SelectionStart ?? 0, box?.SelectionLength ?? 0, action);

@@ -822,7 +822,25 @@ public sealed class MainViewModel : ObservableObject
         void StartReview(TableImportDraft draft)
         {
             draft.FolderId = defaultFolderId;
-            Current = new ReviewViewModel(draft, collection, _db, OnSaved, () => Current = null, _copyText);
+            ReviewViewModel? original = null;
+            var proposal = draft.RepeatedRollProposal;
+            original = new ReviewViewModel(draft, collection, _db, OnSaved, () => Current = null, _copyText,
+                previewSplit: proposal is null ? null : Preview);
+            Current = original;
+
+            void Preview()
+            {
+                if (proposal is null) return;
+                // Keep table metadata edits. The proposal's dice and rows come from the original paste.
+                proposal.TableName = draft.TableName;
+                proposal.FolderId = draft.FolderId;
+                proposal.Description = draft.Description;
+                proposal.ClampResultsToRange = draft.ClampResultsToRange;
+                proposal.IsManualSelection = draft.IsManualSelection;
+                Current = new ReviewViewModel(proposal, collection, _db, OnSaved, () => Current = original, _copyText,
+                    acceptSplit: () => Current = new ReviewViewModel(proposal, collection, _db, OnSaved, () => Current = null, _copyText),
+                    keepOriginal: () => Current = original);
+            }
         }
     }
 

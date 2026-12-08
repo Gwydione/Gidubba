@@ -58,7 +58,7 @@
             <Run Text="{Binding HeadingTitle, Mode=OneWay}" /><Run Text="{Binding HeadingDetail, Mode=OneWay}" Foreground="#666" FontSize="14" FontWeight="Normal" />
         </TextBlock>
 
-        <StackPanel Grid.Row="1" Margin="0,10,0,10">
+        <StackPanel Grid.Row="1" Margin="0,10,0,10" IsEnabled="{Binding IsReviewEditable}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -102,7 +102,7 @@
         </StackPanel>
 
         <!-- Result set selector: each set has its own name and its own independently ranged rows. -->
-        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+        <DockPanel Grid.Row="2" Margin="0,0,0,8" IsEnabled="{Binding IsReviewEditable}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                 <Button Content="Add result set" Padding="10,3" Command="{Binding AddResultSetCommand}" />
                 <Button Content="Delete result set" Padding="10,3" Margin="6,0,0,0" Command="{Binding DeleteResultSetCommand}"
@@ -166,7 +166,8 @@
 
                 <!-- Bold/italic for the words selected in a row's result text. The buttons never take focus, so the selection
                      they act on stays exactly where it is; Ctrl+B, Ctrl+I and Ctrl+Space do the same from the keyboard. -->
-                <WrapPanel x:Name="FormattingBar" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                <WrapPanel x:Name="FormattingBar" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6"
+                           Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Selected result text:" Foreground="#555" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <Button x:Name="BoldButton" Content="B" FontWeight="Bold" Width="28" Padding="0,3" Focusable="False" IsTabStop="False"
                             Click="OnBoldClick" AutomationProperties.Name="Bold" ToolTip="Bold (Ctrl+B) — the selected result text; again to remove it" />
@@ -191,7 +192,8 @@
                 </WrapPanel>
 
                 <!-- PDF copy/paste cleanup: deterministic, visible, conservative fixes for how text copies imperfectly. -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8"
+                            Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
                     <Button Content="Join With Previous Row" Padding="8,3" Command="{Binding JoinWithPreviousRowCommand}"
                             ToolTip="Ctrl+J — join the selected continuation row into the row above it" />
                     <Button Content="Dehyphenate Selected Row" Padding="8,3" Margin="6,0,0,0" Command="{Binding DehyphenateSelectedCommand}"
@@ -342,6 +344,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBox x:Name="AlignedSetName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="4,0,0,0" Padding="3"
+                                                 IsReadOnly="{Binding DataContext.IsSplitPreview, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                  ToolTip="This column's result set name, e.g. Difficulty, Modifier">
                                             <TextBox.Width>
                                                 <MultiBinding Converter="{StaticResource AlignedWidth}">
@@ -367,7 +370,8 @@
                                     <Border Padding="0,3" Margin="0,0,0,2" CornerRadius="3">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding Number}" Width="28" Foreground="#888" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" />
-                                            <TextBox Text="{Binding RangeText, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="3" Margin="0,0,4,0" FontFamily="Consolas" />
+                                            <TextBox Text="{Binding RangeText, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="3" Margin="0,0,4,0" FontFamily="Consolas"
+                                                     IsReadOnly="{Binding DataContext.IsSplitPreview, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             <ItemsControl ItemsSource="{Binding Cells}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -382,10 +386,11 @@
                                                                 </MultiBinding>
                                                             </StackPanel.Width>
                                                             <TextBox x:Name="ResultTextBox" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Padding="3" TextWrapping="Wrap"
+                                                                     IsReadOnly="{Binding DataContext.IsSplitPreview, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                      TextChanged="OnResultTextChanged" />
                                                             <ContentControl Style="{StaticResource FormattedPreviewHost}" />
                                                             <!-- Link chooser, then Unique: in that order for Tab too. -->
-                                                            <Grid Margin="0,3,0,0">
+                                                            <Grid Margin="0,3,0,0" Visibility="{Binding DataContext.IsReviewEditable, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
                                                                     <ColumnDefinition Width="Auto" />
@@ -405,13 +410,14 @@
                                             </ItemsControl>
                                             <!-- Deletes this row from every column: one aligned row is one roll. -->
                                             <Button Content="✕" Width="28" Margin="4,0,0,0" Padding="0" Height="24" VerticalAlignment="Top"
+                                                    IsEnabled="{Binding DataContext.IsReviewEditable, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     IsTabStop="False" ToolTip="Delete this row from every result set" Command="{Binding DeleteCommand}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Orientation="Horizontal" Margin="30,4,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="30,4,0,0" Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
                             <Button Content="Add row" Padding="10,3"
                                     ToolTip="Adds one row to every result set, keeping them aligned" Command="{Binding AddAlignedRowCommand}" />
                         </StackPanel>
@@ -448,18 +454,30 @@
 
         <DockPanel Grid.Row="5" Margin="0,10,0,0" LastChildFill="True">
             <Button DockPanel.Dock="Left" Content="Save Table" Padding="18,6" Command="{Binding SaveCommand}" />
-            <Button DockPanel.Dock="Left" Content="Cancel" Padding="18,6" Margin="8,0,0,0" Command="{Binding CancelCommand}" />
+            <Button DockPanel.Dock="Left" Content="Cancel" Padding="18,6" Margin="8,0,0,0" Command="{Binding CancelCommand}"
+                    Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}" />
+            <Button DockPanel.Dock="Left" Content="{Binding PreviewColumnsLabel}" Margin="8,0,0,0" Padding="10,4" Command="{Binding PreviewSplitCommand}"
+                    Visibility="{Binding CanPreviewSplit, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Visibility="{Binding IsSplitPreview, Converter={StaticResource BoolToVis}}" DockPanel.Dock="Left" Margin="8,0,0,0">
+                <TextBlock Text="Check the columns against the original text. Using them replaces the dice and result sets, including edits to their names and rows." TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Content="Use columns" Padding="10,4" Command="{Binding AcceptSplitCommand}" />
+                    <Button Content="Keep original" Margin="8,0,0,0" Padding="10,4" Command="{Binding KeepOriginalCommand}" />
+                </StackPanel>
+            </StackPanel>
             <!-- Copy Table Text: the selected result set as plain text, without saving. Offered whenever Save is. -->
             <ComboBox x:Name="ReviewCopyResultSetBox" DockPanel.Dock="Left" ItemsSource="{Binding ResultSets}" SelectedItem="{Binding SelectedResultSet}"
                       DisplayMemberPath="DisplayName" MinWidth="120" Margin="24,0,6,0" VerticalAlignment="Center"
                       AutomationProperties.Name="Result set to copy" ToolTip="Which result set Copy Table Text copies"
                       Visibility="{Binding ShowCopyResultSetChoice, Converter={StaticResource BoolToVis}}" />
             <Button x:Name="ReviewCopyTableTextButton" DockPanel.Dock="Left" Content="Copy Table Text" Padding="12,6" Command="{Binding CopyTableTextCommand}"
+                    Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}"
                     ToolTip="Copy this table as plain text (name, dice, then one range and result per line), without saving it" />
             <TextBlock x:Name="ReviewCopyMessageText" DockPanel.Dock="Left" Text="{Binding CopyMessage}" Foreground="#2E6B3A" VerticalAlignment="Center" Margin="8,0,0,0"
                        Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="Gaps and overlaps are shown as warnings and do not prevent saving." Foreground="#777"
-                       VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
+                       VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis"
+                       Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}" />
         </DockPanel>
     </Grid>
 </UserControl>

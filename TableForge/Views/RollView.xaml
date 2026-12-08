@@ -362,10 +362,13 @@
                 <TextBlock Text="{Binding Title, StringFormat=Table: {0}}" FontWeight="SemiBold" Foreground="#555" VerticalAlignment="Center" Margin="0,0,16,0" />
                 <!-- Export…: one result set of this table, as plain text, Sojour rows, Foundry VTT JSON or Owlbear Rodeo Tables+ JSON, or the whole
                      table as a PUM Companion bundle. Read-only: rolls and results are untouched. -->
-                <ComboBox x:Name="CopyResultSetBox" ItemsSource="{Binding CopyResultSetNames}" SelectedIndex="{Binding CopyResultSetIndex}"
-                          MinWidth="120" Margin="0,0,6,0" VerticalAlignment="Center"
-                          AutomationProperties.Name="Result set to export" ToolTip="Which result set Export… copies or saves"
-                          Visibility="{Binding ShowCopyResultSetChoice, Converter={StaticResource BoolToVis}}" />
+                <StackPanel Orientation="Horizontal" Visibility="{Binding ShowCopyResultSetChoice, Converter={StaticResource BoolToVis}}">
+                    <Label x:Name="CopyResultSetLabel" Content="Result set to export" Target="{Binding ElementName=CopyResultSetBox}"
+                           Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <ComboBox x:Name="CopyResultSetBox" ItemsSource="{Binding CopyResultSetNames}" SelectedIndex="{Binding CopyResultSetIndex}"
+                              MinWidth="120" Margin="0,0,6,0" VerticalAlignment="Center"
+                              AutomationProperties.Name="Result set to export" ToolTip="Which result set Export… copies or saves" />
+                </StackPanel>
                 <Button x:Name="ExportButton" Content="Export…" Padding="10,2" VerticalAlignment="Center" Click="OnExportClick"
                         ToolTip="Copy this table as plain text, as rows for a Sojour Lookup Table, or as JSON for Foundry VTT's Roll Table Importer or Owlbear Rodeo (Tables+), or save it for PUM Companion">
                     <Button.ContextMenu>

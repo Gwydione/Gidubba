@@ -1,7 +1,16 @@
 # Changelog
 
-Each released version of Gidubba (formerly TableForge), newest first. The full notes for each one are in
+Changes awaiting release, followed by released versions of Gidubba (formerly TableForge), newest first. The full release notes are in
 `docs/release-notes/`. Versions before 1.2.0 were released as TableForge, and their entries keep that name.
+
+## Unreleased
+
+- **Multi-column table import.** Paste a table with clear column spacing and matching headings to import named result
+  sets. If a PDF copy keeps matching roll numbers but loses the spacing, Review can offer **Preview N columns**.
+  Choose **Use columns** or **Keep original** after checking the preview. One roll returns a matching result from every
+  result set.
+- **Result set to export** labels the existing chooser beside **Export…** on the Roll screen.
+- The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0
 
