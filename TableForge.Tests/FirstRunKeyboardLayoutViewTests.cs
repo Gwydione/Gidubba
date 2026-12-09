@@ -1,5 +1,8 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using TableForge.Domain;
 using TableForge.ViewModels;
@@ -548,7 +551,24 @@ public class LayoutViewTests
             ui.Layout();
             Assert.Contains(ui.Texts(), t => t.Text.Contains("Clamp will be off"));
 
-            options.IsExpanded = true;
+            var header = ui.One<ToggleButton>(b => b.Name == "HeaderSite" && options.IsAncestorOf(b));
+            var chevron = ui.One<System.Windows.Shapes.Path>(p => p.Name == "Chevron" && header.IsAncestorOf(p));
+            Assert.Equal(FontWeights.SemiBold, header.FontWeight);
+            Assert.True(chevron.Data.Bounds.Height > chevron.Data.Bounds.Width);
+            Assert.True(header.IsTabStop && header.Focusable);
+            header.Focus();
+            Assert.Same(header, ui.Focused);
+            var toggle = Assert.IsAssignableFrom<IToggleProvider>(new ToggleButtonAutomationPeer(header).GetPattern(PatternInterface.Toggle));
+            toggle.Toggle();
+            ui.Layout();
+            Assert.True(options.IsExpanded);
+            Assert.True(chevron.Data.Bounds.Width > chevron.Data.Bounds.Height);
+            toggle.Toggle();
+            ui.Layout();
+            Assert.False(options.IsExpanded);
+            Assert.Same(header, ui.Focused);
+            toggle.Toggle();
+            ui.Layout();
             ui.Click("Paste rows…");
             ui.One<TextBox>(t => t.Name == "PasteRowsBox").Text = "11 Bell";
             ui.Layout();

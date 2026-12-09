@@ -97,7 +97,8 @@ These are items to revisit. The Phase 2 checkpoint authorizes no further impleme
 - **Streaming Overlay.** Revisit presentation of multi-roll results.
 - **Gameplay and editing controls.** Review an Edit action beside the current table heading and revisit consistent visual styling.
 - **Resolved, unreleased (Phase 4A).** Simplified the Review/Edit toolbar and Table Options, and enabled pasting rows
-  into aligned result sets. Individual result-cell controls and broader screen-reader popup-state improvements remain deferred.
+  into aligned result sets. Broader screen-reader popup-state improvements remain deferred.
+- **Phase 4B deferred by product decision.** The existing aligned result-cell controls are accepted for this release.
 - **Deferred product reviews.** Selective result-set rolling and blank-table creation each need a separate product
   decision before implementation.
 
