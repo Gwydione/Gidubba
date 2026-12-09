@@ -6,13 +6,13 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 
 ## Baseline (2026-12-09)
 
-- **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
-- **1.7.0 packages accepted, publication pending (2026-12-09).** The exact package source is
-  `248d669ddd4cfb63b666a3d5b011eabd0b3eb0da`. The full Release gate passed 2,751 tests. The owner passed fresh
-  installation, upgrade from 1.6.0 including preservation of used Unique results, and portable ZIP launch and
-  persistence. Later acceptance and backlog commits are documentation only. Public tagging and publication require
-  separate owner approval. See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
-  The installer, portable ZIP and checksum manifest are preserved in `P:\RPG Frequencies\Gidubba\Releases\1.7.0`.
+- **Public:** [Gidubba 1.7.0](https://github.com/Gwydione/Gidubba/releases/tag/v1.7.0), latest stable as of 2026-12-09.
+  Tag `v1.7.0` points to the accepted package source `248d669ddd4cfb63b666a3d5b011eabd0b3eb0da`.
+  The full Release gate passed 2,751 tests. The owner passed fresh installation, upgrade from 1.6.0 including
+  preservation of used Unique results, and portable ZIP launch and persistence. See `CHANGELOG.md` and
+  `docs/fgu-export-beta.md`.
+  The public installer, portable ZIP and checksum manifest were downloaded and matched by SHA-256 against
+  the preserved originals in `P:\RPG Frequencies\Gidubba\Releases\1.7.0`.
 - **Editing workspace acceptance:** The owner verified live dddice rolling on return to gameplay and source comparison
   during import review. All 293 focused regression tests passed. Independent engineering review found no blocker.
 - **Sidebar acceptance:** The owner passed visual and functional acceptance. All five review findings were resolved,

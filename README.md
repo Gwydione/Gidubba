@@ -508,7 +508,7 @@ exactly the same JSON:
 
 ## Fantasy Grounds Unity export
 
-Available in the upcoming 1.7.0 release.
+Available in Gidubba 1.7.0 and later.
 
 Choose **Manage collection → Export to Fantasy Grounds Unity…**. Review the tables and warnings, then choose
 **Save Module…** to create a `.mod` file of read-only tables. Standard exports need no extension. A source `d66`
