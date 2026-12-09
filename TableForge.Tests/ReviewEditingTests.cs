@@ -24,9 +24,10 @@ public class ReviewEditingTests
         }
 
         /// <summary>Creates the main view model after seeding, as at application start.</summary>
-        public MainViewModel Start()
+        public MainViewModel Start(Func<bool>? confirmDiscard = null)
         {
-            Main = new MainViewModel(Db, Dice, (message, _) => { ConfirmPrompts.Add(message); return ConfirmAnswer; });
+            Main = new MainViewModel(Db, Dice, (message, _) => { ConfirmPrompts.Add(message); return ConfirmAnswer; },
+                confirmDiscard: confirmDiscard);
             return Main;
         }
 
@@ -474,7 +475,7 @@ public class ReviewEditingTests
     {
         using var w = new World();
         w.Db.SaveTable(Fixtures.ScavengedItems(w.Collection.Id));
-        w.Start();
+        w.Start(confirmDiscard: () => true);
 
         var review = w.Edit("Scavenged Items");
         review.TableName = "Changed";

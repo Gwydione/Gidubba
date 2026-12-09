@@ -44,7 +44,8 @@ internal sealed class UiHarness : IDisposable
     /// <param name="seed">Creates a "Dungeon" collection and lets the test fill it. Omit it for a brand-new installation
     /// (first launch): an empty database with no collections at all.</param>
     public UiHarness(int roll, Action<AppDatabase, Collection>? seed = null, Func<string, string, bool>? confirm = null,
-        Func<FguExportReviewViewModel, bool>? reviewFguExport = null, FguExportSettingsStore? fguSettings = null)
+        Func<FguExportReviewViewModel, bool>? reviewFguExport = null, FguExportSettingsStore? fguSettings = null,
+        Func<bool>? confirmDiscard = null)
     {
         PresentationTraceSources.Refresh();
         PresentationTraceSources.DataBindingSource.Listeners.Add(_listener);
@@ -61,7 +62,7 @@ internal sealed class UiHarness : IDisposable
             chooseCollectionFile: ChooseSave, chooseImportFile: () => ImportPath, confirmImport: _ => true,
             reviewPumExport: review => { PumReviews.Add(review); return SavePumReview; }, choosePumFile: ChooseSave,
             now: () => new DateTime(2026, 10, 24, 12, 0, 0),
-            reviewFguExport: reviewFguExport, fguSettings: fguSettings);
+            reviewFguExport: reviewFguExport, fguSettings: fguSettings, confirmDiscard: confirmDiscard ?? (() => true));
         Window = new MainWindow
         {
             DataContext = Main,

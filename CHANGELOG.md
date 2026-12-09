@@ -14,6 +14,9 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
   The Original text panel appears during import review when there is source text to compare.
 - **Simpler sidebar.** Create, import, export, and delete collections from **Manage collection** beside the collection
   selector. **Paste Table** is easier to find, and the search and name fields show hints when empty.
+- **Unsaved-work protection.** When an action would discard pasted text or an unsaved table, Gidubba asks first and
+  defaults to **Keep editing**. You can switch or create collections while keeping the draft in its original
+  collection. **Cancel** in the table editor returns to the table you were editing.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

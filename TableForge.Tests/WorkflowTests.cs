@@ -30,9 +30,9 @@ internal sealed class FixedDice(int value) : IDiceProvider
 /// <summary>The Milestone 1 path — paste, review, correct, save, reload, roll — through the view models and a real database.</summary>
 public class WorkflowTests
 {
-    private static (MainViewModel Main, ReviewViewModel Review) InterpretFixture(AppDatabase db, FixedDice dice)
+    private static (MainViewModel Main, ReviewViewModel Review) InterpretFixture(AppDatabase db, FixedDice dice, Func<bool>? confirmDiscard = null)
     {
-        var main = new MainViewModel(db, dice);
+        var main = new MainViewModel(db, dice, confirmDiscard: confirmDiscard);
         main.NewCollectionName = "Solo Play";
         main.CreateCollectionCommand.Execute(null);
         main.PasteTableCommand.Execute(null);
@@ -231,7 +231,7 @@ public class WorkflowTests
     {
         using var temp = new TempDatabase();
         using var db = temp.Open();
-        var (main, review) = InterpretFixture(db, new FixedDice(1));
+        var (main, review) = InterpretFixture(db, new FixedDice(1), confirmDiscard: () => true);
 
         review.CancelCommand.Execute(null);
 

@@ -7,14 +7,17 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 ## Baseline (2026-12-08)
 
 - **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
-- **`master`:** 1.6.0 plus accepted, unreleased multi-column table import, editing workspace and sidebar improvements, and the
-  unreleased FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66). The version stays 1.6.0.
+- **`master`:** 1.6.0 plus accepted, unreleased multi-column table import, editing workspace and sidebar improvements,
+  unsaved-work protection, and the FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66).
+  The version stays 1.6.0.
   See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
 - **Editing workspace acceptance:** The owner verified live dddice rolling on return to gameplay and source comparison
   during import review. All 293 focused regression tests passed. Independent engineering review found no blocker.
 - **Sidebar acceptance:** The owner passed visual and functional acceptance. All five review findings were resolved,
   independent follow-up found no material defects, and all 79 focused tests passed before acceptance. An unsubmitted
   collection name can remain after first-run import. The owner accepted that behavior as-is.
+- **Unsaved-work acceptance:** All five owner scenarios passed, followed by acceptance of the final refinements and
+  independent engineering review. All 79 focused tests passed for the final build.
 
 ## Multi-column import (accepted, unreleased)
 
@@ -28,9 +31,14 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 
 1. **Remove Empty Rows clipped.** At narrow widths (e.g. 1000×640) the Review/Edit cleanup row's last buttons are clipped at
    the pane edge (the row is a horizontal `StackPanel`, `Views/ReviewView.xaml`).
-2. **Edit → Cancel navigation.** Cancel reopens `Target` (`MainViewModel` passes `OpenSelectedTable` to the editor). It does
-   nothing if the sidebar's folder or search hides the edited table, and opens a different table if another row was
-   arrow-highlighted while editing.
+2. **Resolved, unreleased: Edit → Cancel navigation.** Cancel returns to the edited table even if a folder or search
+   hides it or the sidebar highlights a different table.
+
+## Deferred defect
+
+- **Collection list after saving across collections.** Saving a draft that belongs to collection A while collection B
+  is selected saves the table to A. The sidebar can temporarily list A's tables while the collection and folder
+  selectors still reflect B. Correction is deferred.
 
 ## Test infrastructure
 

@@ -357,6 +357,7 @@ public sealed class AlignedRowViewModel : ObservableObject
 public sealed class ReviewViewModel : ObservableObject
 {
     private readonly TableImportDraft _draft;
+    private readonly DraftSnapshot? _original;
     private readonly Collection _collection;
     private readonly AppDatabase _db;
     private readonly Action<RollableTable> _saved;
@@ -434,6 +435,37 @@ public sealed class ReviewViewModel : ObservableObject
         ClearUniqueCommand = EditCommand(IsReviewEditable, () => SetUnique(false), () => UniqueScope.Any(r => r.IsUnique));
         CopyTableTextCommand = new RelayCommand(CopyTableText, () => CanSave);
         Refresh();
+        if (draft.TableId != 0) _original = new DraftSnapshot(draft);
+    }
+
+    internal bool HasUnsavedWork => _original is null || PasteRowsText.Length > 0 || !_original.Matches(_draft);
+
+    // Compare editable values directly so invalid or incomplete edits count, and reverting an edit clears the warning.
+    private sealed class DraftSnapshot(TableImportDraft draft)
+    {
+        private readonly Metadata _metadata = ReadMetadata(draft);
+        private readonly (string Name, Row[] Rows)[] _sets = draft.ResultSets
+            .Select(set => (set.Name, set.Entries.Select(ReadRow).ToArray())).ToArray();
+
+        internal bool Matches(TableImportDraft current)
+        {
+            if (_metadata != ReadMetadata(current) || _sets.Length != current.ResultSets.Count) return false;
+            for (var i = 0; i < _sets.Length; i++)
+            {
+                var set = current.ResultSets[i];
+                if (_sets[i].Name != set.Name || !_sets[i].Rows.SequenceEqual(set.Entries.Select(ReadRow))) return false;
+            }
+            return true;
+        }
+
+        private static Metadata ReadMetadata(TableImportDraft draft) =>
+            new(draft.TableName, draft.DiceText, draft.Description, draft.FolderId, draft.ClampResultsToRange, draft.IsManualSelection);
+
+        private static Row ReadRow(EntryDraft row) =>
+            new(row.RangeText, row.Text, row.Styles, row.LinkedTableId, row.UnresolvedLinkName, row.RowKey, row.IsUnique);
+
+        private sealed record Metadata(string Name, string Dice, string Description, long? Folder, bool Clamp, bool Manual);
+        private sealed record Row(string Range, string Text, TextStyles Styles, long? Link, string? UnresolvedLink, Guid Key, bool Unique);
     }
 
     // Direct Execute calls bypass RelayCommand.CanExecute, so enforce the preview guard in both paths.

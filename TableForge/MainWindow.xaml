@@ -337,6 +337,7 @@
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <!-- The row's own padding is inside TableRow, so its selected background reaches the item's edges. -->
                                 <Setter Property="Padding" Value="0" />
+                                <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TableItem_MouseDown" />
                                 <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TableItem_MouseUp" />
                             </Style>
                         </ListBox.ItemContainerStyle>

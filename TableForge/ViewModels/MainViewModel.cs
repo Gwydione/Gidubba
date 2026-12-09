@@ -68,6 +68,8 @@ public sealed class MainViewModel : ObservableObject
     private readonly AppDatabase _db;
     private readonly IDiceProvider _dice;
     private readonly Func<string, string, bool> _confirm;
+    private readonly Func<bool> _confirmDiscard;
+    private readonly Func<string, string, bool> _confirmDiscardingDelete;
     private readonly Action<string>? _copyText;
     private readonly Func<SaveFileRequest, string?>? _chooseSaveFile;
     private readonly OverlayPublisher? _overlay;
@@ -129,12 +131,15 @@ public sealed class MainViewModel : ObservableObject
         Action<string>? showMessage = null, OverlayPublisher? overlay = null, Action? showStreamingOverlay = null,
         Func<PumExportReviewViewModel, bool>? reviewPumExport = null, Func<SaveFileRequest, string?>? choosePumFile = null, Func<DateTime>? now = null,
         AutoFollowSetting? autoFollow = null, Action<string>? openWebPage = null, Func<FguExportReviewViewModel, bool>? reviewFguExport = null,
-        Func<SaveFileRequest, string?>? chooseFguFile = null, FguExportSettingsStore? fguSettings = null)
+        Func<SaveFileRequest, string?>? chooseFguFile = null, FguExportSettingsStore? fguSettings = null,
+        Func<bool>? confirmDiscard = null, Func<string, string, bool>? confirmDiscardingDelete = null)
     {
         AutoFollow = autoFollow ?? new AutoFollowSetting();
         _db = db;
         _dice = dice;
         _confirm = confirm ?? ((_, _) => false);
+        _confirmDiscard = confirmDiscard ?? (() => false);
+        _confirmDiscardingDelete = confirmDiscardingDelete ?? _confirm;
         _copyText = copyText;
         _chooseSaveFile = chooseSaveFile;
         _overlay = overlay;
@@ -172,7 +177,7 @@ public sealed class MainViewModel : ObservableObject
         RenameFolderCommand = new RelayCommand(() => Try("rename the folder", RenameFolder), () => IsRealFolderSelected && !string.IsNullOrWhiteSpace(RenameFolderName));
         DeleteFolderCommand = new RelayCommand(() => Try("delete the folder", DeleteFolder), () => IsRealFolderSelected);
         PasteTableCommand = new RelayCommand(StartPaste, () => SelectedCollection is not null);
-        OpenTableCommand = new RelayCommand(() => Try("open the table", OpenSelectedTable), () => Target is not null);
+        OpenTableCommand = new RelayCommand(() => TryOpenSelectedTable(), () => Target is not null);
         EditTableCommand = new RelayCommand(() => Try("open the table for editing", EditSelectedTable), () => Target is not null);
         DeleteTableCommand = new RelayCommand(() => Try("delete the table", DeleteSelectedTable), () => Target is not null);
         OpenRecentTableCommand = new RelayCommand<TableSummary>(t => Try("open the table", () => OpenTable(t.Id)));
@@ -305,13 +310,17 @@ public sealed class MainViewModel : ObservableObject
         get => _selectedTable;
         set
         {
+            if (!_suppressOpen && value is not null && !Equals(_selectedTable, value))
+            {
+                OpenTable(value.Id);
+                return;
+            }
             if (!Set(ref _selectedTable, value)) return;
             if (!ReferenceEquals(_highlightedTable, value))
             {
                 _highlightedTable = value;
                 Raise(nameof(HighlightedTable));
             }
-            if (value is not null && !_suppressOpen) OpenSelectedTable();
         }
     }
 
@@ -490,7 +499,7 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        ReloadCollections(created.Id); // like choosing a collection, this leaves whatever screen is open (and any unsaved draft) alone
+        ReloadCollections(created.Id); // importing a collection leaves the open screen and its draft intact
         Status = $"Imported \"{created.Name}\" ({tables} {(tables == 1 ? "table" : "tables")}).";
     }
 
@@ -656,7 +665,7 @@ public sealed class MainViewModel : ObservableObject
         if (links > 0)
             message += $"\n\n{links} {(links == 1 ? "entry" : "entries")} in other collections link to its tables. They will keep the table names as unresolved links.";
         message += "\n\nThis cannot be undone.";
-        if (!_confirm(message, "Delete Collection")) return;
+        if (!ConfirmDeletion(message, "Delete Collection", ShowsCollection(collection.Id))) return;
 
         var index = Collections.IndexOf(collection);
         _db.DeleteCollection(collection.Id);
@@ -820,10 +829,11 @@ public sealed class MainViewModel : ObservableObject
 
     private void StartPaste()
     {
+        if (!ConfirmLeaveWorkspace()) return;
         var collection = SelectedCollection!;
         var defaultFolderId = PasteDefaultFolderId;
         SelectWithoutOpening(null);
-        Current = new PasteViewModel(collection, StartReview, () => Current = null);
+        Current = new PasteViewModel(collection, StartReview, CancelNewTable);
         Status = "";
 
         void StartReview(TableImportDraft draft)
@@ -831,7 +841,7 @@ public sealed class MainViewModel : ObservableObject
             draft.FolderId = defaultFolderId;
             ReviewViewModel? original = null;
             var proposal = draft.RepeatedRollProposal;
-            original = new ReviewViewModel(draft, collection, _db, OnSaved, () => Current = null, _copyText,
+            original = new ReviewViewModel(draft, collection, _db, OnSaved, CancelNewTable, _copyText,
                 previewSplit: proposal is null ? null : Preview);
             Current = original;
 
@@ -845,10 +855,29 @@ public sealed class MainViewModel : ObservableObject
                 proposal.ClampResultsToRange = draft.ClampResultsToRange;
                 proposal.IsManualSelection = draft.IsManualSelection;
                 Current = new ReviewViewModel(proposal, collection, _db, OnSaved, () => Current = original, _copyText,
-                    acceptSplit: () => Current = new ReviewViewModel(proposal, collection, _db, OnSaved, () => Current = null, _copyText),
+                    acceptSplit: () => Current = new ReviewViewModel(proposal, collection, _db, OnSaved, CancelNewTable, _copyText),
                     keepOriginal: () => Current = original);
             }
         }
+    }
+
+    private bool HasUnsavedWork => Current switch
+    {
+        PasteViewModel paste => paste.SourceText.Length > 0,
+        ReviewViewModel review => review.HasUnsavedWork,
+        _ => false,
+    };
+
+    public bool ConfirmLeaveWorkspace() => !HasUnsavedWork || _confirmDiscard();
+
+    private bool ConfirmDeletion(string message, string title, bool closesWorkspace) =>
+        closesWorkspace && HasUnsavedWork
+            ? _confirmDiscardingDelete(message + "\n\nYour unsaved work will be lost if you leave this screen.", title)
+            : _confirm(message, title);
+
+    private void CancelNewTable()
+    {
+        if (ConfirmLeaveWorkspace()) Current = null;
     }
 
     /// <summary>
@@ -860,11 +889,12 @@ public sealed class MainViewModel : ObservableObject
 
     private void EditSelectedTable()
     {
+        if (!ConfirmLeaveWorkspace()) return;
         var summary = Target!;
         var table = _db.LoadTable(summary.Id);
         if (table is null) { TableGone(); return; }
 
-        Current = new ReviewViewModel(TableImportDraft.FromTable(table), SelectedCollection!, _db, OnSaved, OpenSelectedTable, _copyText);
+        Current = new ReviewViewModel(TableImportDraft.FromTable(table), SelectedCollection!, _db, OnSaved, () => OpenTable(table.Id), _copyText);
         Status = "";
     }
 
@@ -883,9 +913,9 @@ public sealed class MainViewModel : ObservableObject
             Status = $"Saved \"{table.Name}\".";
     }
 
-    private void OpenSelectedTable()
+    public bool TryOpenSelectedTable()
     {
-        if (Target is { } target) OpenTable(target.Id);
+        return Target is { } target && ConfirmLeaveWorkspace() && Try("open the table", () => OpenTableCore(target.Id));
     }
 
     /// <summary>
@@ -893,6 +923,11 @@ public sealed class MainViewModel : ObservableObject
     /// A table in another collection switches to that collection first. This starts a fresh trail: no old state is restored.
     /// </summary>
     private void OpenTable(long id)
+    {
+        if (ConfirmLeaveWorkspace()) OpenTableCore(id);
+    }
+
+    private void OpenTableCore(long id)
     {
         var table = _db.LoadTable(id);
         if (table is null) { TableGone(); return; }
@@ -913,7 +948,7 @@ public sealed class MainViewModel : ObservableObject
         if (links > 0)
             message += $"\n\n{links} {(links == 1 ? "entry" : "entries")} in other tables link to it. They will keep the name \"{table.Name}\" as an unresolved link.";
         message += "\n\nIts recent rolls stay in Recent Rolls as readable records.";
-        if (!_confirm(message, "Delete Table")) return;
+        if (!ConfirmDeletion(message, "Delete Table", closesWorkspace: true)) return;
 
         _db.DeleteTable(table.Id);
         Current = null;

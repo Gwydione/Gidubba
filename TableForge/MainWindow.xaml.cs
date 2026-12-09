@@ -1,11 +1,17 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using TableForge.Domain;
 using TableForge.ViewModels;
 
 namespace TableForge;
 
 public partial class MainWindow : Window
 {
+    private TableSummary? _highlightBeforeClick;
+    private ListBoxItem? _pressedTableItem;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -31,6 +37,12 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel { Collections.Count: 0 }) NewCollectionBox.Focus();
         else TableFilterBox.Focus();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel && DataContext is MainViewModel vm) e.Cancel = !vm.ConfirmLeaveWorkspace();
     }
 
     private void ManageCollection_Click(object sender, RoutedEventArgs e) => OpenCollectionMenu();
@@ -65,12 +77,21 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>Clicking a table opens it, even if it is already highlighted (selection itself only highlights).</summary>
-    private void TableItem_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void TableItem_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (DataContext is MainViewModel vm && sender is System.Windows.Controls.ListBoxItem item
-            && ReferenceEquals(item.DataContext, vm.HighlightedTable) && vm.OpenTableCommand.CanExecute(null))
-            vm.OpenTableCommand.Execute(null);
+        _pressedTableItem = (ListBoxItem)sender;
+        _highlightBeforeClick = (DataContext as MainViewModel)?.HighlightedTable;
+    }
+
+    /// <summary>Clicking opens the highlighted table. If the draft stays, put the highlight back where the click found it.</summary>
+    private void TableItem_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        var pressed = _pressedTableItem;
+        _pressedTableItem = null;
+        if (DataContext is MainViewModel vm && sender is ListBoxItem item
+            && ReferenceEquals(item.DataContext, vm.HighlightedTable) && !vm.TryOpenSelectedTable()
+            && ReferenceEquals(pressed, item))
+            vm.HighlightedTable = _highlightBeforeClick;
     }
 
     /// <summary>
