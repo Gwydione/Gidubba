@@ -156,7 +156,7 @@
                                     <MenuItem Header="Export to PUM Companion…" Command="{Binding ExportPumCommand}"
                                               ToolTip="Save the selected collection as a .pumb file to import into PUM Companion" />
                                     <MenuItem Header="Export to Fantasy Grounds Unity…" Command="{Binding ExportFguCommand}"
-                                              ToolTip="Save the selected collection as a Fantasy Grounds Unity module (.mod) of read-only tables (private beta)" />
+                                              ToolTip="Save the selected collection as a Fantasy Grounds Unity module (.mod) of read-only tables" />
                                     <Separator />
                                     <MenuItem Header="Delete collection…" Command="{Binding DeleteCollectionCommand}"
                                               ToolTip="Delete the selected collection and every table in it" />

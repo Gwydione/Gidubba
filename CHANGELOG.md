@@ -32,7 +32,9 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
   **Table Options** shows which settings are active, and result text fills the available width. **Paste rows…** lets
   you choose which result set to append to or replace, including in side-by-side tables. Cleanup undo stays available
   while it can safely restore the affected content.
-- The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
+- **Fantasy Grounds Unity export.** Save a collection as a read-only `.mod` without an extension. Source d66 tables
+  use probability-equivalent d36 by default. Non-repeating results require Unique Results. Optional visible d66
+  remains in beta and requires Unique Results 0.10 or later enabled in the campaign, with acknowledgment before export.
 
 ## 1.6.0
 

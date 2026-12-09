@@ -21,6 +21,20 @@ Your data lives in `%LOCALAPPDATA%\TableForge`. Nothing here should ever delete 
 - [ ] Close and restart Gidubba: the collection and table are still there.
 - [ ] About shows the right version and RPG Frequencies; License, Privacy and Open Data Folder open.
 
+## Fantasy Grounds Unity export
+
+- [ ] From **Manage collection**, export a collection with an ordinary table and a source `d66` table. The review
+      opens without a private-beta label. Save with **Roll d66 tables as two visible d6 (beta)** off. No acknowledgment
+      appears. In a disposable FGU campaign without Unique Results, ordinary results work and the d66 source rolls
+      as d36 with its original labels.
+- [ ] Turn on visible d66. The warning explains that Unique Results **0.10 or later** must be enabled in every
+      consuming campaign, and that rolls can look valid with the wrong probabilities without it. Click **Save Module…**
+      or press **Enter** before acknowledging: neither opens the file picker. Acknowledge and save, then reopen the
+      review: the mode is remembered and the acknowledgment is unchecked. Change an export setting after acknowledging:
+      the review asks again. Turning visible d66 off removes the extra step.
+- [ ] For a collection with Unique rows, the review says they can repeat without Unique Results. The extension is
+      distributed separately through its existing beta Discord community.
+
 ## Extended and open-ended ranges
 
 Paste this `d20` table (Paste Table → Interpret):

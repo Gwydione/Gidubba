@@ -102,19 +102,22 @@ These are items to revisit. The Phase 2 checkpoint authorizes no further impleme
 - **Deferred product reviews.** Selective result-set rolling and blank-table creation each need a separate product
   decision before implementation.
 
-## FGU export (private beta)
+## FGU export (standard public scope approved for 1.7.0)
 
 - **Accepted:**
   - d36 default: live-accepted 20/20 on 2026-11-19, with Unique Results 0.9.2, in a disposable ArgosaSolo campaign.
   - Opt-in visible d66: live-accepted separately on 2026-11-20, with Unique Results 0.10.0.
-- **Disposition (PO, 2026-12-05):** private, unreleased development. The PO plays before the exporter expands, so no new
-  exporter features. The live checks still outstanding (here and in Unique Results' `BACKLOG.md`) are future
-  release-readiness work.
+- **Historical disposition (PO, 2026-12-05):** private, unreleased development. The 1.7.0 scope decision below supersedes
+  that distribution decision. Exporter expansion remains deferred.
 - **Where things are documented:** behaviour, identity scheme and known limitations are in `docs/fgu-export-beta.md`. The
   contract is in the Unique Results project.
 
-6. **Release decision.** The exporter is not in any public release. Shipping it needs the PO's decision on the version, the
-   notes and the user documentation.
+6. **Release scope approved for 1.7.0.** Standard export ships with probability-equivalent d36 as default. Optional
+   visible d66 stays in beta and requires acknowledgment before export. Unique Results stays separate and is
+   distributed exclusively through the existing beta Discord community. The earlier live acceptance remains applicable.
+   Owner acceptance passed all three release-safeguard checks: standard export has no acknowledgment, visible d66
+   requires acknowledgment even when saving from the keyboard, and reopening with visible d66 remembered requires
+   a fresh acknowledgment. All 81 focused FGU Release tests passed.
 7. **B1: identity across `.tfcollection` releases** (PO, 2026-11-19).
    - **Goal:** FGU used state survives a collection being released as `.tfcollection` and imported again.
    - **Today:** import gives every row a new key (`newRowKeys: true`; test `An_imported_table_gets_new_keys…`), and the file

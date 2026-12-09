@@ -503,6 +503,21 @@ exactly the same JSON:
 - **Clamp:** Tables+ JSON has no Clamp setting. If this table clamps and its dice can roll past its rows, a note says so
   after exporting; the export still happens.
 
+## Fantasy Grounds Unity export
+
+Choose **Manage collection → Export to Fantasy Grounds Unity…**. Review the tables and warnings, then choose
+**Save Module…** to create a `.mod` file of read-only tables. Standard exports need no extension. A source `d66`
+table uses `d36` by default with the same probabilities and the original d66 labels in its results.
+
+For **non-repeating results**, enable the **Unique Results** extension in the FGU campaign. Without it, Unique rows
+can repeat. **Roll d66 tables as two visible d6 (beta)** requires Unique Results **0.10 or later** enabled in every
+campaign that uses the module. Without it, FGU can return plausible results with incorrect probabilities. The review
+remembers your mode for the collection and asks you to acknowledge this requirement each time visible-d66 tables
+are exported. Unique Results is distributed separately and exclusively through its existing beta Discord community.
+
+Keep the module name and export from the same Gidubba library when replacing a module in an existing campaign.
+The module never contains used results. See [FGU export details](docs/fgu-export-beta.md) for compatibility limits.
+
 ## PUM Companion export
 
 **Export to PUM Companion…** (under Export Collection / Delete Collection) saves the selected collection as one `.pumb`

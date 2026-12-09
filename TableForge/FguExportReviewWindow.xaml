@@ -1,7 +1,7 @@
 <Window x:Class="TableForge.FguExportReviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Export to Fantasy Grounds Unity (private beta)" Width="860" Height="720" MinWidth="560" MinHeight="480"
+        Title="Export to Fantasy Grounds Unity" Width="860" Height="720" MinWidth="560" MinHeight="480"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13" Icon="Assets/Gidubba.ico">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -51,9 +51,12 @@
             <CheckBox x:Name="WrapInlineDiceBox" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,6,0,0" IsChecked="{Binding WrapInlineDice}"
                       Content="Let FGU roll inline dice in results (writes 2d6 as [2d6]; never d66)"
                       ToolTip="Off: inline dice stay text, exactly as written. On: FGU shows a rolled number in their place." />
-            <CheckBox x:Name="VisibleD66Box" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,4,0,0" IsChecked="{Binding VisibleD66}"
-                      Content="Roll d66 tables as two visible d6 (requires Unique Results 0.10 or later)"
-                      ToolTip="Off: d66 tables are written as d36 (works everywhere). On: they keep their 11–66 ranges and FGU throws tens and units. Without the extension FGU rolls one 66-sided die and some results look valid: this does not fail safe." />
+            <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Margin="0,6,0,0">
+                <TextBlock Text="Standard tables need no extension. Source d66 tables use probability-equivalent d36 by default. Non-repeating results require Unique Results enabled in the campaign." TextWrapping="Wrap" />
+                <CheckBox x:Name="VisibleD66Box" Margin="0,4,0,0" IsChecked="{Binding VisibleD66}"
+                          Content="Roll d66 tables as two visible d6 (beta)"
+                          ToolTip="Requires Unique Results 0.10 or later enabled in every campaign that uses the module." />
+            </StackPanel>
         </Grid>
 
         <TextBlock x:Name="FguSummary" Grid.Row="2" Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
@@ -69,13 +72,19 @@
 
         <Border Grid.Row="4" BorderBrush="#7A5200" BorderThickness="1" Background="#FFF8E6" Padding="8,6" Margin="0,0,0,8"
                 Visibility="{Binding HasModuleWarnings, Converter={StaticResource BoolToVis}}">
-            <ItemsControl x:Name="FguModuleWarnings" ItemsSource="{Binding ModuleWarnings}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,3" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel>
+                <ItemsControl x:Name="FguModuleWarnings" ItemsSource="{Binding ModuleWarnings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox x:Name="VisibleD66AcknowledgmentBox" Margin="0,3,0,0" IsChecked="{Binding VisibleD66Acknowledged}"
+                          Visibility="{Binding RequiresVisibleD66Acknowledgment, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="I understand that visible d66 requires Unique Results 0.10 or later enabled in every campaign that uses this module." TextWrapping="Wrap" />
+                </CheckBox>
+            </StackPanel>
         </Border>
 
         <ItemsControl x:Name="FguImportant" Grid.Row="5" ItemsSource="{Binding Important}" Margin="0,0,0,8"
@@ -126,7 +135,7 @@
                        Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVis}}" />
             <Button x:Name="FguCancelButton" DockPanel.Dock="Right" Content="{Binding CancelLabel}" Padding="16,3" IsCancel="True" Click="OnCancel" />
             <Button x:Name="SaveModuleButton" DockPanel.Dock="Right" Content="Save Module…" Padding="16,3" Margin="0,0,6,0" IsDefault="True"
-                    Visibility="{Binding CanSave, Converter={StaticResource BoolToVis}}" Click="OnSave"
+                    Visibility="{Binding CanSave, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding CanConfirmSave}" Click="OnSave"
                     ToolTip="Choose where to save the .mod file" />
         </DockPanel>
     </Grid>

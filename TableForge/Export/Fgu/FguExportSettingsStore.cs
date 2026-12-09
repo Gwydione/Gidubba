@@ -6,7 +6,7 @@ namespace TableForge.Export.Fgu;
 
 /// <summary>
 /// The FGU export settings of each Collection (<see cref="FileName"/>, beside the database, so it belongs to this library), keyed
-/// by the Collection's database id, which is never reused. Kept in its own file rather than the database so the private beta
+/// by the Collection's database id, which is never reused. Kept in its own file rather than the database so FGU export
 /// needs no schema change. A missing or unreadable file, or a bad entry, gives no saved settings: it never stops an export.
 /// Only a saved module writes it, so the module name remembered is the one existing FGU campaigns know.
 /// </summary>

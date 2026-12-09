@@ -3,7 +3,7 @@ using TableForge.Domain;
 namespace TableForge.Export.Fgu;
 
 /// <summary>
-/// Fantasy Grounds Unity export (private beta): a Collection from the Gidubba library as one read-only CoreRPG table module, with
+/// Fantasy Grounds Unity export: a Collection from the Gidubba library as one read-only CoreRPG table module, with
 /// the Unique Results extension's row fields (GIDUBBA-INTEGRATION-SPEC 1.0.1). It names and identifies every table
 /// (<see cref="FguNames"/>), decides how each link is written, converts each table (<see cref="FguTableConverter"/>), writes the
 /// module (<see cref="FguModuleWriter"/>) and reads it back (<see cref="FguModuleValidator"/>). It only reads the request's tables.
@@ -90,7 +90,8 @@ public static class FguExporter
             warnings.Insert(0, LibraryWarning);
             warnings.Insert(0, ExtensionWarning);
         }
-        if (settings.VisibleD66 && tables.Any(t => t.Dice == "d66")) warnings.Insert(0, VisibleD66Warning);
+        if (settings.VisibleD66 && sources.Any(source => source.Table.Dice.IsD66 && included.Contains(source.Key)))
+            warnings.Insert(0, VisibleD66Warning);
         if (tables.Count > 0) warnings.Add(ModifierWarning);
 
         byte[]? module = null;

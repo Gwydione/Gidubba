@@ -18,6 +18,7 @@ public sealed class FguExportReviewViewModel : ObservableObject
     private string _moduleName, _author, _category, _rulesets;
     private bool _wrapInlineDice;
     private bool _visibleD66;
+    private bool _visibleD66Acknowledged;
     private string _copyMessage = "";
     private FguTopicFilter? _selectedFilter;
     private FguTableReport? _selectedTable;
@@ -127,6 +128,14 @@ public sealed class FguExportReviewViewModel : ObservableObject
     public string ReportText { get; private set; } = "";
 
     public bool CanSave => Result.Module is not null;
+    // Reuse the exporter's warning condition, which distinguishes visible d66 from a literal 66-sided die.
+    public bool RequiresVisibleD66Acknowledgment => CanSave && ModuleWarnings.Contains(FguExporter.VisibleD66Warning);
+    public bool VisibleD66Acknowledged
+    {
+        get => _visibleD66Acknowledged;
+        set { if (Set(ref _visibleD66Acknowledged, value)) Raise(nameof(CanConfirmSave)); }
+    }
+    public bool CanConfirmSave => CanSave && (!RequiresVisibleD66Acknowledgment || VisibleD66Acknowledged);
     public string CancelLabel => CanSave ? "Cancel" : "Close";
 
     /// <summary>The file name to suggest: the module name, which FGU uses to know the module.</summary>
@@ -143,6 +152,7 @@ public sealed class FguExportReviewViewModel : ObservableObject
         ReportText = report.ToText();
         Errors = report.Errors;
         ModuleWarnings = report.Warnings;
+        VisibleD66Acknowledged = false;
 
         var exported = report.ExportedCount;
         var refused = report.RefusedCount;
@@ -170,7 +180,8 @@ public sealed class FguExportReviewViewModel : ObservableObject
 
         foreach (var name in (string[])[nameof(Result), nameof(Report), nameof(ReportText), nameof(Errors), nameof(HasErrors), nameof(ModuleWarnings),
                      nameof(HasModuleWarnings), nameof(Summary), nameof(Important), nameof(HasImportant), nameof(Filters), nameof(SelectedFilter),
-                     nameof(FilteredTables), nameof(SelectedTable), nameof(SelectedTableDetails), nameof(CanSave), nameof(CancelLabel), nameof(SuggestedFileName)])
+                     nameof(FilteredTables), nameof(SelectedTable), nameof(SelectedTableDetails), nameof(CanSave), nameof(CancelLabel), nameof(SuggestedFileName),
+                     nameof(RequiresVisibleD66Acknowledgment), nameof(CanConfirmSave)])
             Raise(name);
     }
 

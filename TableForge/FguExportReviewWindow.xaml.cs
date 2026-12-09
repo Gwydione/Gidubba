@@ -13,7 +13,7 @@ public partial class FguExportReviewWindow : Window
         // A setting still being typed is applied first, so the module saved is the one the review shows.
         if (FocusManager.GetFocusedElement(this) is System.Windows.Controls.TextBox box)
             box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
-        if (DataContext is ViewModels.FguExportReviewViewModel { CanSave: false }) return;
+        if (DataContext is not ViewModels.FguExportReviewViewModel { CanConfirmSave: true }) return;
         DialogResult = true;
     }
 

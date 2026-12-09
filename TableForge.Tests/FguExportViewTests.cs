@@ -30,7 +30,7 @@ public class FguExportViewTests
         return window.ShowDialog();
     }
 
-    private static FguExportReviewViewModel Review(FguExportSettings settings)
+    private static FguExportReviewViewModel Review(FguExportSettings settings, string? extraDice = null)
     {
         var tables = new List<FguSourceTable>
         {
@@ -38,6 +38,9 @@ public class FguExportViewTests
             new(2, new RollableTable { Name = "Gappy", Dice = DiceExpression.Parse("d10"), ResultSets = [new ResultSet { Entries = [FguExportTests.E(1, 4, "Low [x]"), FguExportTests.E(6, 10, "High")] }] }),
             new(3, new RollableTable { Name = "Broken", Dice = DiceExpression.Parse("d6"), ResultSets = [new ResultSet { Entries = [FguExportTests.E(1, 4, "A"), FguExportTests.E(3, 6, "B")] }] }),
         };
+        if (extraDice is not null)
+            tables.Add(new(4, new RollableTable { Name = "Omens", Dice = DiceExpression.Parse(extraDice),
+                ResultSets = [new ResultSet { Entries = [FguExportTests.E(extraDice == "d66" ? 11 : 1, 66, "A sign")] }] }));
         return new FguExportReviewViewModel("Tales", s => FguExporter.Export(new FguExportRequest("Tales", tables, s)), settings, _ => { });
     }
 
@@ -65,6 +68,7 @@ public class FguExportViewTests
             var saved = ShowAndPress(review, "SaveModuleButton", window =>
             {
                 var texts = ViewTests.FindAll<TextBlock>(window).Where(t => t.IsVisible).ToList();
+                Assert.False(ViewTests.FindAll<CheckBox>(window).Single(b => b.Name == "VisibleD66AcknowledgmentBox").IsVisible);
                 Assert.Contains(texts, t => t.Name == "FguSummary" && t.Text == "2 tables will be exported (1 with Unique rows). 1 table will be refused.");
                 Assert.Contains(texts, t => t.Text == "⚠ " + FguExporter.ExtensionWarning);
                 Assert.Contains(texts, t => t.Text == "⚠ " + FguExporter.LibraryWarning);
@@ -83,6 +87,54 @@ public class FguExportViewTests
             Assert.True(saved);
             Assert.False(ShowAndPress(review, "FguCancelButton"));
         });
+    }
+
+    [Fact]
+    public void A_remembered_visible_d66_export_requires_a_fresh_acknowledgment_in_each_review()
+    {
+        Sta.Run(() =>
+        {
+            var remembered = FguExportTests.Settings with { VisibleD66 = true };
+            var review = Review(remembered, "d66");
+            Assert.True(ShowAndPress(review, "SaveModuleButton", window =>
+            {
+                var save = ViewTests.FindAll<Button>(window).Single(b => b.Name == "SaveModuleButton");
+                var acknowledgment = ViewTests.FindAll<CheckBox>(window).Single(b => b.Name == "VisibleD66AcknowledgmentBox");
+                Assert.True(review.VisibleD66);
+                Assert.True(acknowledgment.IsVisible);
+                Assert.False(save.IsEnabled);
+                Assert.True(save.IsDefault);
+                save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(window.IsVisible); // Even a direct invocation of the shared mouse/Enter handler is blocked.
+                acknowledgment.IsChecked = true;
+                Assert.True(save.IsEnabled);
+                review.ModuleName = "Revised Module";
+                Assert.False(acknowledgment.IsChecked);
+                Assert.False(save.IsEnabled);
+                acknowledgment.IsChecked = true;
+                Assert.True(save.IsEnabled);
+            }));
+
+            var next = Review(review.Settings, "d66");
+            Assert.True(next.VisibleD66);
+            Assert.False(next.CanConfirmSave);
+            next.VisibleD66 = false;
+            Assert.False(next.RequiresVisibleD66Acknowledgment);
+            Assert.True(next.CanConfirmSave);
+            Assert.Contains(next.Result.Tables, t => t.Dice == "d36");
+            next.VisibleD66 = true;
+            Assert.False(next.CanConfirmSave);
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1d66")]
+    public void A_remembered_visible_d66_preference_needs_no_acknowledgment_without_any_visible_d66_table(string? dice)
+    {
+        var review = Review(FguExportTests.Settings with { VisibleD66 = true }, dice);
+        Assert.False(review.RequiresVisibleD66Acknowledgment);
+        Assert.True(review.CanConfirmSave);
     }
 
     [Fact]

@@ -503,7 +503,7 @@ public sealed class MainViewModel : ObservableObject
         Status = $"Imported \"{created.Name}\" ({tables} {(tables == 1 ? "table" : "tables")}).";
     }
 
-    // ---- Export to Fantasy Grounds Unity (private beta) ------------------------------------------------------------------
+    // ---- Export to Fantasy Grounds Unity -----------------------------------------------------------------------------
 
     /// <summary>
     /// Export to Fantasy Grounds Unity… for the selected Collection. The module is built in memory (only reading the database), then
