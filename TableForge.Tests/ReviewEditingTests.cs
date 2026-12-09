@@ -58,7 +58,8 @@ public class ReviewEditingTests
         Assert.Equal("Edit table", review.HeadingTitle);
         Assert.Equal("Room Features", review.TableName);
         Assert.Equal("d100", review.DiceText);
-        Assert.Contains("No original text", review.SourceText);
+        Assert.False(review.HasSourceText);
+        Assert.Empty(review.SourceText);
         Assert.Equal(["Ambient", "Noise", "General Feature"], review.ResultSets.Select(s => s.Name).ToArray());
         Assert.Same(review.ResultSets[0], review.SelectedResultSet);
         Assert.Equal(4, review.Rows.Count);

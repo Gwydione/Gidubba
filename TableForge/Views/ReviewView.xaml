@@ -133,12 +133,24 @@
 
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1*" MinWidth="140" />
+                <ColumnDefinition x:Name="SourceColumn">
+                    <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                            <Setter Property="Width" Value="0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSourceText}" Value="True">
+                                    <Setter Property="Width" Value="1*" />
+                                    <Setter Property="MinWidth" Value="140" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ColumnDefinition.Style>
+                </ColumnDefinition>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="3*" MinWidth="440" />
             </Grid.ColumnDefinitions>
 
-            <DockPanel Grid.Column="0">
+            <DockPanel Grid.Column="0" Visibility="{Binding HasSourceText, Converter={StaticResource BoolToVis}}">
                 <TextBlock DockPanel.Dock="Top" Text="Original text" Foreground="#555" />
                 <TextBox x:Name="SourceBox" Text="{Binding SourceText, Mode=OneWay}" IsReadOnly="True"
                          IsReadOnlyCaretVisible="True" IsInactiveSelectionHighlightEnabled="True"
@@ -146,7 +158,8 @@
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
             </DockPanel>
 
-            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" Background="Transparent" />
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" Background="Transparent"
+                          Visibility="{Binding HasSourceText, Converter={StaticResource BoolToVis}}" />
 
             <DockPanel Grid.Column="2">
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">

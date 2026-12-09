@@ -279,20 +279,24 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- dddice's dice tumble here (a WebView2 is placed in DiceHost). Only shown while dddice is chosen.
+                <!-- Keep the WebView2 in DiceHost when the panel is hidden during table work.
                      The message strip sits BELOW the dice, not over them: a WebView draws in its own window and would hide anything on top. -->
-                <Border x:Name="DicePanel" Grid.Row="0" Background="#FF243B2C" DataContext="{Binding DiceProviders}">
+                <Border x:Name="DicePanel" Grid.Row="0" Background="#FF243B2C">
                     <Border.Style>
                         <Style TargetType="Border">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding ShowDicePanel}" Value="True">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding DiceProviders.ShowDicePanel}" Value="True" />
+                                        <Condition Binding="{Binding IsTableWorkspace}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel>
+                    <StackPanel DataContext="{Binding DiceProviders}">
                         <Border x:Name="DiceHost" Height="190" />
                         <Grid Background="#FF17281D" MinHeight="34">
                             <Grid.ColumnDefinitions>

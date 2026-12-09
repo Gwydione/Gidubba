@@ -21,6 +21,11 @@ public class ImportViewTests
             ui.Click("Interpret");
 
             // Review: three sets on one screen, none needing attention.
+            var source = ui.One<TextBox>(t => t.Name == "SourceBox");
+            Assert.True(source.IsVisible);
+            Assert.True(source.IsReadOnly);
+            Assert.Equal(MultiSetParserTests.RoomFeatures, source.Text);
+            Assert.True(ui.One<GridSplitter>(_ => true).IsVisible);
             var tabs = ui.One<ListBox>(l => l.Name == "ResultSetTabs");
             var rows = ui.One<ItemsControl>(i => i.Name == "RowsList");
             Assert.Equal("Room Features", ui.One<TextBox>(t => t.Name == "NameBox").Text);

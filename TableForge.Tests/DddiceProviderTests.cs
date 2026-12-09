@@ -778,17 +778,19 @@ public class DddiceShellTests
 public class DiceSelectorViewTests
 {
     [Fact]
-    public void The_dice_selector_and_panel_follow_the_chosen_provider()
+    public void The_dice_panel_follows_the_provider_and_table_workspace_without_restarting_dddice()
     {
         Sta.Run(() =>
         {
             using var temp = new TempDatabase();
             using var db = temp.Open();
+            db.CreateCollection("Test");
             var roller = new FakeDddiceRoller { PrepareGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
             var providers = new DiceProviderViewModel(new FixedDice(4), new DddiceDiceProvider(roller));
+            var main = new MainViewModel(db, providers);
             var window = new MainWindow
             {
-                DataContext = new MainViewModel(db, providers),
+                DataContext = main,
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = -20000, Top = -20000, ShowInTaskbar = false, ShowActivated = false,
             };
@@ -796,6 +798,7 @@ public class DiceSelectorViewTests
             try
             {
                 void Layout() { window.Dispatcher.Invoke(DispatcherPriority.ContextIdle, () => { }); window.UpdateLayout(); }
+                void WaitFor(Func<bool> ready) => Assert.True(SpinWait.SpinUntil(() => { Layout(); return ready(); }, TimeSpan.FromSeconds(5)));
                 Layout();
 
                 var builtIn = (RadioButton)window.FindName("BuiltInRadio");
@@ -818,10 +821,51 @@ public class DiceSelectorViewTests
                 window.AttachDiceView(stand);                                     // where the real WebView2 is placed
                 Assert.Same(stand, host.Child);
 
+                main.PasteTableCommand.Execute(null);
+                var paste = Assert.IsType<PasteViewModel>(main.Current);
+                Layout();
+                Assert.Equal(Visibility.Collapsed, panel.Visibility);
+                Assert.Equal(0, panel.ActualHeight);
+                Assert.Same(stand, host.Child);
+
+                roller.PrepareGate.SetResult();
+                WaitFor(() => providers.State == DiceProviderState.Ready);
+                paste.SourceText = "d6 Weather\n1-6 Clear";
+                paste.InterpretCommand.Execute(null);
+                var review = Assert.IsType<ReviewViewModel>(main.Current);
+                Layout();
+                Assert.Equal(Visibility.Collapsed, panel.Visibility);
+                review.SaveCommand.Execute(null);
+                var roll = Assert.IsType<RollViewModel>(main.Current);
+                Layout();
+                Assert.Equal(Visibility.Visible, panel.Visibility);
+
+                main.EditTableCommand.Execute(null);
+                var edit = Assert.IsType<ReviewViewModel>(main.Current);
+                Layout();
+                Assert.Equal(Visibility.Collapsed, panel.Visibility);
+                edit.CancelCommand.Execute(null);
+                roll = Assert.IsType<RollViewModel>(main.Current);
+                Layout();
+                Assert.Equal(Visibility.Visible, panel.Visibility);
+                Assert.Same(stand, host.Child);
+                Assert.Equal(DiceProviderState.Ready, providers.State);
+                Assert.Equal(1, roller.PrepareCalls);
+                Assert.Equal(0, roller.ResetCalls);
+
+                roll.RollCommand.Execute(null);
+                Assert.Equal(["d6"], Assert.Single(roller.Requests));
+                roller.Settle(("d6", 5));
+                WaitFor(() => roll.RollTask.IsCompleted);
+                Assert.Equal("Rolled 5", roll.RollDisplay);
+
                 builtIn.IsChecked = true;
                 Layout();
                 Assert.Equal(DiceProviderKind.BuiltIn, providers.Selected);
                 Assert.Equal(Visibility.Collapsed, panel.Visibility);
+                roll.RollCommand.Execute(null);
+                Assert.Equal("Rolled 4", roll.RollDisplay);
+                Assert.Single(roller.Requests);
             }
             finally { window.Close(); }
         });

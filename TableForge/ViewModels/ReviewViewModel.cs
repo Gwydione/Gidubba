@@ -486,9 +486,8 @@ public sealed class ReviewViewModel : ObservableObject
     /// <summary>The collection this table is saved to.</summary>
     public long CollectionId => _collection.Id;
 
-    public string SourceText => _draft.SourceText.Length > 0
-        ? _draft.SourceText
-        : "(No original text: this table is being edited from its saved copy.)";
+    public string SourceText => _draft.SourceText;
+    public bool HasSourceText => !string.IsNullOrWhiteSpace(SourceText);
 
     public string TableName
     {

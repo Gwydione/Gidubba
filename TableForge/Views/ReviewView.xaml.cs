@@ -95,6 +95,9 @@ public partial class ReviewView : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        // A resize sets a local width. Clear it if this view is reused for a draft without source text.
+        if (e.NewValue is not ReviewViewModel { HasSourceText: true })
+            SourceColumn.ClearValue(ColumnDefinition.WidthProperty);
         if (e.OldValue is INotifyPropertyChanged old) old.PropertyChanged -= OnViewModelChanged;
         if (e.NewValue is INotifyPropertyChanged now) now.PropertyChanged += OnViewModelChanged;
     }

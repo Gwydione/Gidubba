@@ -10,6 +10,8 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
   Choose **Use columns** or **Keep original** after checking the preview. One roll returns a matching result from every
   result set.
 - **Result set to export** labels the existing chooser beside **Export…** on the Roll screen.
+- **More room to edit tables.** The dddice display hides during Paste, Review, and Edit and returns for rolling.
+  The Original text panel appears during import review when there is source text to compare.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

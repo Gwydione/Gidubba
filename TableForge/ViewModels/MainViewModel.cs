@@ -245,11 +245,13 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The Recent Rolls panel's header, e.g. "Recent rolls (3)".</summary>
     public string RecentRollsHeading => $"Recent rolls ({RecentRolls.Count})";
 
+    public bool IsTableWorkspace => Current is ReviewViewModel or PasteViewModel;
+
     /// <summary>
     /// The Recent Rolls panel, at the foot of the main area: shown once there is a roll to show, beside the Roll screen (or no
     /// screen), and hidden while a table is pasted or edited, which need the height.
     /// </summary>
-    public bool ShowRecentRolls => HasRecentRolls && Current is not (ReviewViewModel or PasteViewModel);
+    public bool ShowRecentRolls => HasRecentRolls && !IsTableWorkspace;
 
     private bool _isRecentRollsExpanded;
 
@@ -350,6 +352,7 @@ public sealed class MainViewModel : ObservableObject
             var old = _current;
             if (!Set(ref _current, value)) return;
             if (old is RollViewModel leaving) leaving.CancelRoll(); // a dice roll still in the air belongs to the screen being left
+            Raise(nameof(IsTableWorkspace));
             Raise(nameof(ShowRecentRolls));
         }
     }

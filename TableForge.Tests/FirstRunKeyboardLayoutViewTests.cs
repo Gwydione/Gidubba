@@ -334,8 +334,13 @@ public class LayoutViewTests
             Assert.True(longBox.ActualHeight > 30, "long text should wrap onto more lines");
             Assert.True(BoundsIn(longBox, ui.Window).Right <= clientWidth + 1);
 
-            // The source pane and the row editor are both present with a usable width.
-            Assert.True(ui.One<TextBox>(t => t.Name == "SourceBox").ActualWidth >= 120);
+            var source = ui.One<TextBox>(t => t.Name == "SourceBox");
+            var editorGrid = Assert.IsType<Grid>(Assert.IsType<DockPanel>(source.Parent).Parent);
+            Assert.False(source.IsVisible);
+            Assert.False(ui.One<GridSplitter>(_ => true).IsVisible);
+            Assert.Equal(0, editorGrid.ColumnDefinitions[0].ActualWidth);
+            Assert.Equal(0, editorGrid.ColumnDefinitions[1].ActualWidth);
+            Assert.Equal(editorGrid.ActualWidth, editorGrid.ColumnDefinitions[2].ActualWidth, 1);
             Assert.True(longBox.ActualWidth >= 150);
         });
     }
