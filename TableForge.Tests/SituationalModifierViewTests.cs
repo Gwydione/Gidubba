@@ -43,7 +43,7 @@ public class SituationalModifierViewTests
 
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 14");
             Assert.Contains(ui.Texts(), t => t.Text == "11 +3 situational");
-            Assert.Contains(ui.Texts(), t => t.Text == "High" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "High" && t.Name == "ResultText");
             Assert.Equal("0", box.Text);
 
             ui.Click("Roll");                                               // an ordinary roll again: no breakdown line

@@ -831,7 +831,7 @@ public class InlineDiceViewTests
             ui.SelectTable("Test");
             ui.Click("Roll");
 
-            Assert.Contains(ui.Texts(), t => t.Text == "D20 Construction Supplies" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "D20 Construction Supplies" && t.Name == "ResultText");
             Assert.True(ui.HasVisibleButton("Roll d20"));
 
             ui.Click("Roll d20");
@@ -854,7 +854,7 @@ public class InlineDiceViewTests
 
             ui.SelectTable("Test");
             ui.Click("Roll");
-            Assert.Contains(ui.Texts(), t => t.Text == "You gain +1d4 Armor" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "You gain +1d4 Armor" && t.Name == "ResultText");
             Assert.Empty(ResolvedLines(ui)); // nothing resolved before an inline roll
 
             ui.Dice.Value = 3;
@@ -867,7 +867,7 @@ public class InlineDiceViewTests
             ui.Click("Roll Again");
             Assert.Equal(["Resolved: You gain +1 Armor"], ResolvedLines(ui)); // replaced, not appended
             Assert.DoesNotContain(ui.Texts(), t => t.Text.Contains('→')); // no detached "d4 → 3" presentation
-            Assert.Contains(ui.Texts(), t => t.Text == "You gain +1d4 Armor" && t.FontSize == 26); // source unchanged
+            Assert.Contains(ui.Texts(), t => t.Text == "You gain +1d4 Armor" && t.Name == "ResultText"); // source unchanged
 
             ui.Dice.Value = 5;
             ui.Click("Roll");
@@ -898,7 +898,7 @@ public class InlineDiceViewTests
             ui.Click("Roll d6 Again");
             Assert.Equal(["Resolved: Gain 6 food and 2 water"], ResolvedLines(ui));
             Assert.True(ui.HasVisibleButton("Roll d4 Again"));
-            Assert.Contains(ui.Texts(), t => t.Text == "Gain 1d6 food and 1d4 water" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "Gain 1d6 food and 1d4 water" && t.Name == "ResultText");
         });
     }
 

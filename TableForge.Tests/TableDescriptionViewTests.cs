@@ -48,7 +48,7 @@ public class TableDescriptionViewTests
             Assert.Single(ui.Texts(), t => t.Text.Contains(Note, StringComparison.Ordinal));          // not in the table list or Recent Tables
 
             ui.Click("Roll");
-            Assert.Contains(ui.Texts(), t => t.Text == "Clear" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "Clear" && t.Name == "ResultText");
             Assert.Single(ui.Texts(), t => t.Text.Contains(Note, StringComparison.Ordinal));          // nor in Recent Rolls
         });
     }

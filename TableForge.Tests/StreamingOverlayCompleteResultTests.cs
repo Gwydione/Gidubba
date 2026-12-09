@@ -269,7 +269,7 @@ public class StreamingOverlayCompleteResultTests
         await roll;
 
         Assert.Equal(["A / 1 — A 1"], rig.Published);
-        Assert.Equal("→ B — not rolled (auto-follow stopped)", rig.Session.CompleteResultPendingText);
+        Assert.Equal("→ B — not rolled (auto-follow stopped)", rig.Session.CompleteResult.Pending?.Text);
     }
 
     // ---- Clear, Test, inline dice and stale results ---------------------------------------------------------------------------

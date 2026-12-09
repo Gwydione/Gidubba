@@ -223,7 +223,17 @@ public sealed class ResultLineViewModel(string heading, string range, string tex
     public bool ShowUnresolved => Link == LinkState.Unresolved;
     public bool ShowMissing => Link == LinkState.Missing;
     public string FollowLabel => $"Open {LinkName}";
-    public string LinkedNote => $"→ {LinkName}";
+
+    /// <summary>True once this line's link was followed (by Open or by auto-follow): its note then says where the sequence went.</summary>
+    public bool WasFollowed
+    {
+        get => _wasFollowed;
+        internal set { if (Set(ref _wasFollowed, value)) Raise(nameof(LinkedNote)); }
+    }
+    private bool _wasFollowed;
+
+    /// <summary>"→ Loot" for the link the sequence followed; "→ Loot (not followed)" for one it left.</summary>
+    public string LinkedNote => WasFollowed ? $"→ {LinkName}" : $"→ {LinkName} (not followed)";
     public string UnresolvedNote => LinkName.Length > 0
         ? $"⚠ Unresolved link to “{LinkName}”: no table is linked."
         : "⚠ Unresolved link: no table is linked.";
@@ -275,8 +285,31 @@ public sealed class RollStepViewModel(RollableTable table, bool isFirst) : Obser
 {
     private bool _isFirst = isFirst;
     private bool _isReturn;
+    private bool _isCurrent;
+    private bool _isRollingHere;
     public RollableTable Table { get; } = table;
-    public bool IsFirst { get => _isFirst; internal set => Set(ref _isFirst, value); }
+    public bool IsFirst { get => _isFirst; internal set { if (Set(ref _isFirst, value)) Raise(nameof(NotRolledText)); } }
+
+    /// <summary>The step rolling applies to (the last one): marked as Current, and its results are shown larger.</summary>
+    public bool IsCurrent { get => _isCurrent; internal set => Set(ref _isCurrent, value); }
+
+    /// <summary>True while this (current) step's roll is in the air: a step without a result says "Rolling…".</summary>
+    internal bool IsRollingHere
+    {
+        get => _isRollingHere;
+        set { if (Set(ref _isRollingHere, value)) Raise(nameof(NotRolledText)); }
+    }
+
+    /// <summary>
+    /// What a step without a result says: "Rolling…" while its roll is in the air, "Not rolled: auto-follow stopped." for a
+    /// table auto-follow opened but did not roll, "Press Roll above to continue." for a link followed by hand (the next action
+    /// is Roll), and "Not rolled yet." otherwise (a Manual-selection table has its own hint).
+    /// </summary>
+    public string NotRolledText => IsRollingHere ? "Rolling…"
+        : IsManualSelection ? "Not rolled yet."
+        : IsAutoFollowed ? "Not rolled: auto-follow stopped."
+        : !IsFirst && !IsReturn ? "Press Roll above to continue."
+        : "Not rolled yet.";
     public string Title => Table.Name;
     public string DiceInfo => Table.Dice.IsD66
         ? "d66 · two d6 read as tens and ones · legal rolls 11–66"
@@ -290,7 +323,7 @@ public sealed class RollStepViewModel(RollableTable table, bool isFirst) : Obser
     public bool IsAutoFollowed => AutoFollowedFrom.Length > 0;
 
     /// <summary>A step added by Back to the original table (see <see cref="RollViewModel.ReturnToOriginalCommand"/>): it says so.</summary>
-    public bool IsReturn { get => _isReturn; internal set => Set(ref _isReturn, value); }
+    public bool IsReturn { get => _isReturn; internal set { if (Set(ref _isReturn, value)) Raise(nameof(NotRolledText)); } }
 
     /// <summary>For a step opened by a link (Open or auto-follow), the previous step's result line it was followed from; null otherwise.</summary>
     public ResultLineViewModel? OpenedFrom { get; init; }
@@ -433,7 +466,7 @@ public sealed class RollViewModel : ObservableObject
         _loadTable = loadTable;
         _tableUsed = tableUsed;
         _rolled = rolled;
-        Steps.Add(new RollStepViewModel(table, isFirst: true));
+        Steps.Add(new RollStepViewModel(table, isFirst: true) { IsCurrent = true });
         ShowUsedResults();
         RollCommand = new RelayCommand(() => _ = RollAsync(), () => !IsRolling && (_diceReady?.Invoke() ?? true) && IsModifierValid);
         ResolveManualCommand = new RelayCommand(ResolveManual, () => !IsRolling);
@@ -449,7 +482,7 @@ public sealed class RollViewModel : ObservableObject
         SaveTablesPlusJsonCommand = new RelayCommand(SaveTablesPlusJson, () => Current.Table.ResultSets.Count > 0);
         _exportPum = exportPum;
         SavePumBundleCommand = new RelayCommand(SavePumBundle, () => _exportPum is not null && Current.Table.ResultSets.Count > 0);
-        CopyCompleteResultCommand = new RelayCommand(CopyCompleteResult, () => CompleteResult.IsVisible);
+        CopyCompleteResultCommand = new RelayCommand(CopyCompleteResult, () => HasCompleteResultText);
     }
 
     // ---- Complete Result -----------------------------------------------------------------------------------------------
@@ -465,15 +498,18 @@ public sealed class RollViewModel : ObservableObject
     /// <summary>"Complete Result", or "Complete Result · previous roll" after Back to the original table until the next result.</summary>
     public string CompleteResultHeading => CompleteResult.IsPrevious ? "Complete Result · previous roll" : "Complete Result";
 
-    /// <summary>The linked table the chain is waiting on ("→ Loot — not rolled yet"); "" when it is waiting on nothing.</summary>
-    public string CompleteResultPendingText => CompleteResult.Pending?.Text ?? "";
-    public bool HasCompleteResultPending => CompleteResult.HasPending;
-
-    /// <summary>Whether the Complete Result panel is open. Starts open; kept for this Roll screen only, never saved.</summary>
+    /// <summary>
+    /// Whether the results are shown under the Complete Result header. Starts open whenever a table is opened; the person can
+    /// close it to browse the entries, and Roll or a valid entered result opens it again. Never saved.
+    /// </summary>
     public bool IsCompleteResultExpanded { get => _isCompleteResultExpanded; set => Set(ref _isCompleteResultExpanded, value); }
 
-    /// <summary>Copy Complete Result: the result text only (see <see cref="CompleteResult.ToPlainText"/>), one line per result.</summary>
+    /// <summary>Copy Complete Result: the result text only (see <see cref="CompleteResult.ToPlainText"/>), one line per result.
+    /// Available for any result, an ordinary single roll included.</summary>
     public ICommand CopyCompleteResultCommand { get; }
+
+    /// <summary>True when there is a result to copy (see <see cref="CopyCompleteResultCommand"/>).</summary>
+    private bool HasCompleteResultText => CompleteResult.Pieces.Count > 0;
 
     /// <summary>"Complete result copied." after Copy Complete Result; cleared whenever the Complete Result changes.</summary>
     public string CompleteResultCopyMessage
@@ -486,7 +522,7 @@ public sealed class RollViewModel : ObservableObject
 
     private void CopyCompleteResult()
     {
-        if (!CompleteResult.IsVisible) return;
+        if (!HasCompleteResultText) return;
         try
         {
             _copyText(CompleteResult.ToPlainText("\r\n"));
@@ -505,8 +541,6 @@ public sealed class RollViewModel : ObservableObject
         CompleteResultCopyMessage = "";
         Raise(nameof(CompleteResult));
         Raise(nameof(CompleteResultHeading));
-        Raise(nameof(CompleteResultPendingText));
-        Raise(nameof(HasCompleteResultPending));
     }
 
     /// <summary>The trail as the shared builder reads it: plain data, nothing of this screen's own types.</summary>
@@ -861,6 +895,7 @@ public sealed class RollViewModel : ObservableObject
             Raise(nameof(RollStatus));
             Raise(nameof(IsModifierEditable));
             Raise(nameof(IsRollCountEditable));
+            Current.IsRollingHere = value;
             UpdateCompleteResult(); // a pending table reads "rolling…" while its dice are in the air
         }
     }
@@ -938,6 +973,7 @@ public sealed class RollViewModel : ObservableObject
             Message = SituationalModifier.InvalidMessage;
             return RollTask;
         }
+        IsCompleteResultExpanded = true; // the results this roll is about to replace or extend are shown again
         return RollTask = RollCoreAsync(situational, RollCount);
     }
 
@@ -1368,6 +1404,7 @@ public sealed class RollViewModel : ObservableObject
                 }
                 if (!TryUse(table, UniqueResults.RowsUsedBy(table, value))) return;
             }
+            IsCompleteResultExpanded = true; // a valid entered result is shown, as a roll's is
             Apply(value);
             // A chosen result continues auto-follow from any table — on a Manual-selection table, this is the only way it does.
             if (AutoFollow.IsOn) RollTask = AutoFollowFromManualAsync();
@@ -1522,6 +1559,7 @@ public sealed class RollViewModel : ObservableObject
     private void Follow(ResultLineViewModel line, string autoFollowedFrom = "")
     {
         if (!line.IsActive || line.LinkTarget is null) return;
+        line.WasFollowed = true;
         EnterStep(new RollStepViewModel(line.LinkTarget, isFirst: false) { AutoFollowedFrom = autoFollowedFrom, OpenedFrom = line });
     }
 
@@ -1555,6 +1593,10 @@ public sealed class RollViewModel : ObservableObject
     private void EnterStep(RollStepViewModel step)
     {
         DeactivateLinks();
+        Current.IsCurrent = false;
+        Current.IsRollingHere = false;
+        step.IsCurrent = true;
+        step.IsRollingHere = IsRolling; // an auto-follow chain is still rolling as it opens the next table
         Steps.Add(step);
         ManualRollText = "";
         ModifierText = "0"; // a modifier belongs to the table it was typed for, never the one followed to

@@ -56,13 +56,13 @@ public class FirstRunViewTests
             Assert.Equal("Saved \"Random Starting Gear\".", ui.Main.Status);
             ui.Click("Roll");
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 9");
-            Assert.Contains(ui.Texts(), t => t.Text == "D20 Construction Supplies" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "D20 Construction Supplies" && t.Name == "ResultText");
 
             var manual = ui.One<TextBox>(t => t.Name == "ManualBox");
             manual.Text = "1";
             ui.Press(manual, Key.Enter, until: () => ui.Texts().Any(t => t.Text == "Rolled 1"));   // Enter resolves the typed roll
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 1");
-            Assert.Contains(ui.Texts(), t => t.Text == "Backpack" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "Backpack" && t.Name == "ResultText");
 
             // ---- leave, then find the table again ------------------------------------------------
             ui.Click("Paste Table…");
@@ -454,7 +454,7 @@ public class LayoutViewTests
             ui.Click("Save Table");
             ui.Dice.Value = 68;
             ui.Click("Roll");
-            var shown = ui.Texts().First(t => t.Text == longText && t.FontSize == 26);
+            var shown = ui.Texts().First(t => t.Text == longText && t.Name == "ResultText");
             Assert.True(shown.ActualHeight > 40, "the long result should wrap over several lines");
             Assert.True(BoundsIn(shown, ui.Window).Right <= ui.Window.ActualWidth + 1);
         });

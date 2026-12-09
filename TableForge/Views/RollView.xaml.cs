@@ -15,77 +15,48 @@ public partial class RollView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
-        SizeChanged += (_, _) => UpdateCompleteResultHeight();
-        RollControls.SizeChanged += (_, _) => UpdateCompleteResultHeight();
-        CompleteResultPanel.SizeChanged += (_, _) => UpdateCompleteResultHeight();
+        RollControls.SizeChanged += (_, _) => UpdatePreferredGameplayHeight();
+        CompleteResultPanel.SizeChanged += (_, _) => UpdatePreferredGameplayHeight();
     }
 
-    // ---- Complete Result panel: bounded, so the trail and the Roll controls always keep their room ----------------------
-
-    /// <summary>The panel's body takes at most this share of the Roll screen's height…</summary>
-    public const double CompleteResultShare = 0.30;
-
-    /// <summary>…and never more than this, however tall the window.</summary>
-    public const double CompleteResultMaxBody = 240;
-
-    /// <summary>About one caption and one result line when space is tight.</summary>
-    public const double CompleteResultMinBody = 44;
-
-    /// <summary>Room for the head of the latest outcome or linked step.</summary>
-    public const double TrailReserve = 48;
-
-    private const double TrailHeadingReserve = 32;
-    // Leave room for the roll heading and several lines of its outcome before giving space to other lists.
-    private const double PreferredTrailHeight = 144;
-
-    internal double PreferredGameplayHeight { get; private set; }
-    internal event EventHandler? PreferredGameplayHeightChanged;
+    // ---- Keyboard scrolling from the pinned Complete Result header ------------------------------------------------------
 
     /// <summary>
-    /// Keyboard scrolling for the Complete Result, without making its body another Tab stop: while its toggle or Copy Complete
-    /// Result has focus, Page Up / Page Down scroll the body a page, Home / End go to its start / end. Neither control uses
-    /// these keys itself. Nothing happens while the panel is collapsed.
+    /// With the header's toggle or Copy Complete Result focused, Page Up, Page Down, Home and End scroll the one scrolling area
+    /// below (the results, then the entries), as they would if it had the focus. Other keys keep their usual meaning.
     /// </summary>
     private void OnCompleteResultKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Handled || !CompleteResultScroller.IsVisible) return;
+        if (e.Handled || Keyboard.Modifiers != ModifierKeys.None) return;
         switch (e.Key)
         {
-            case Key.PageDown: CompleteResultScroller.PageDown(); break;
-            case Key.PageUp: CompleteResultScroller.PageUp(); break;
-            case Key.Home: CompleteResultScroller.ScrollToTop(); break;
-            case Key.End: CompleteResultScroller.ScrollToEnd(); break;
+            case Key.PageDown: TrailScroller.PageDown(); break;
+            case Key.PageUp: TrailScroller.PageUp(); break;
+            case Key.Home: TrailScroller.ScrollToTop(); break;
+            case Key.End: TrailScroller.ScrollToEnd(); break;
             default: return;
         }
         e.Handled = true;
     }
 
-    /// <summary>
-    /// Bounds the body after the pinned controls and Complete Result heading. In tight space, give the body
-    /// a readable viewport before giving the trail more than the room it needs for the latest heading.
-    /// </summary>
-    private void UpdateCompleteResultHeight()
-    {
-        var available = ActualHeight;
-        if (available <= 0) return;
-        var header = CompleteResultPanel.Padding.Top + CompleteResultPanel.Padding.Bottom + CompleteResultPanel.BorderThickness.Bottom
-            + Math.Max(CompleteResultExpander.ActualHeight - CompleteResultScroller.ActualHeight - CompleteResultScroller.Margin.Top, 30)
-            + CompleteResultScroller.Margin.Top;
-        var pinned = RollControls.ActualHeight + RollControls.Margin.Top + RollControls.Margin.Bottom;
-        var preferredHeight = pinned + PreferredTrailHeight + (CompleteResultPanel.IsVisible
-            ? header + (CompleteResultExpander.IsExpanded ? CompleteResultMinBody : 0)
-            : 0);
-        if (PreferredGameplayHeight != preferredHeight)
-        {
-            PreferredGameplayHeight = preferredHeight;
-            PreferredGameplayHeightChanged?.Invoke(this, EventArgs.Empty);
-        }
+    // ---- Room for the results: what Recent Rolls leaves to the Roll screen (see MainWindow) ------------------------------
 
-        var remaining = available - pinned - header;
-        var preferred = Math.Min(Math.Min(available * CompleteResultShare, CompleteResultMaxBody), remaining - PreferredTrailHeight);
-        var trailMinimum = Math.Clamp(remaining - CompleteResultMinBody, TrailHeadingReserve, TrailReserve);
-        var body = Math.Min(Math.Max(CompleteResultMinBody, preferred), remaining - trailMinimum);
-        CompleteResultScroller.MaxHeight = Math.Max(0, Math.Floor(body));
+    /// <summary>Room the results keep below the pinned controls and the Complete Result header before Recent Rolls may take more:
+    /// a step heading and a few lines of its outcome.</summary>
+    private const double PreferredResultsHeight = 144;
+
+    internal double PreferredGameplayHeight { get; private set; }
+    internal event EventHandler? PreferredGameplayHeightChanged;
+
+    /// <summary>The height this screen would like before Recent Rolls is given more: the pinned controls, the Complete Result
+    /// header and <see cref="PreferredResultsHeight"/>. It depends only on the pinned parts, never on the space available.</summary>
+    private void UpdatePreferredGameplayHeight()
+    {
+        var preferred = RollControls.ActualHeight + RollControls.Margin.Top + RollControls.Margin.Bottom
+            + CompleteResultPanel.ActualHeight + PreferredResultsHeight;
+        if (PreferredGameplayHeight == preferred) return;
+        PreferredGameplayHeight = preferred;
+        PreferredGameplayHeightChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private RollStepViewModel? _focusedStep;
@@ -138,7 +109,6 @@ public partial class RollView : UserControl
 
         // This view is reused when another table is opened, so start that table at its top, ready to roll.
         TrailScroller.ScrollToTop();
-        CompleteResultScroller.ScrollToTop();
         _focusedStep = (e.NewValue as RollViewModel)?.Current;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => RollButton.Focus());
     }
@@ -146,15 +116,14 @@ public partial class RollView : UserControl
     /// <summary>A new roll or a followed link changes <see cref="RollViewModel.Results"/>; bring the new content into view.</summary>
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // The Complete Result changes before Results, so its newest part is brought into view first, then the trail scrolls.
-        if (e.PropertyName == nameof(RollViewModel.CompleteResult))
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => CompleteResultScroller.ScrollToEnd());
         if (e.PropertyName == nameof(RollViewModel.Results))
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ScrollToLatest); // after the new outcome has been laid out
     }
 
     /// <summary>
-    /// Scrolls the newest roll or linked step to the top of the trail. The pinned controls stay in place.
+    /// Brings the current outcome into view, scrolling only as much as it takes: the whole sequence when it fits, otherwise the
+    /// current step (its heading and its latest action). Nothing moves when it is already in view, so a person reading or
+    /// scrolling the entries is not pulled about; a step taller than the view shows from its start, heading first.
     /// </summary>
     private void ScrollToLatest()
     {
@@ -170,16 +139,20 @@ public partial class RollView : UserControl
             RollButton.Focus();
         }
 
-        FrameworkElement? stepElement = FindContainer(StepsList, step);
-        var anchor = step.Outcomes.Count > 0 && stepElement is not null
-            ? FindContainer(stepElement, step.Outcomes[^1]) ?? stepElement
-            : stepElement;
-        if (anchor is null || TrailScroller.Template.FindName("PART_ScrollContentPresenter", TrailScroller) is not ScrollContentPresenter viewport)
+        if (!StepsList.IsVisible || FindContainer(StepsList, step) is not { } current
+            || TrailScroller.Template.FindName("PART_ScrollContentPresenter", TrailScroller) is not ScrollContentPresenter viewport)
             return;
 
-        // Work in viewport coordinates, then leave the same inset as at the start of the trail.
-        var offset = TrailScroller.VerticalOffset + anchor.TranslatePoint(new Point(), viewport).Y - TrailContent.Margin.Top;
-        TrailScroller.ScrollToVerticalOffset(Math.Max(0, Math.Floor(offset)));
+        var height = TrailScroller.ViewportHeight;
+        var inset = TrailContent.Margin.Top;
+        FrameworkElement target = StepsList.ActualHeight + inset <= height ? StepsList : current;
+        var top = target.TranslatePoint(new Point(), viewport).Y;
+        var bottom = top + target.ActualHeight;
+        if (top >= 0 && bottom <= height) return;
+
+        // Above the view, or too tall for it: show its start. Below: just enough to show its end, never past its start.
+        var delta = top < 0 || bottom - top + inset > height ? top - inset : bottom - height;
+        TrailScroller.ScrollToVerticalOffset(Math.Max(0, Math.Ceiling(TrailScroller.VerticalOffset + delta)));
     }
 
     /// <summary>Finds the generated container (the element wrapping one item) below <paramref name="root"/>.</summary>

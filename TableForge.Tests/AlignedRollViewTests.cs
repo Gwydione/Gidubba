@@ -121,7 +121,7 @@ public class AlignedRollViewTests
             Assert.Equal(3, StackedSets(ui).Items.Count);
 
             ui.Click("Roll");
-            var outputs = ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray();
+            var outputs = ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray();
             Assert.Equal(["Smell of burning flesh", "Hissing", "Grated floors reveal dozens of people below"], outputs);
         });
     }

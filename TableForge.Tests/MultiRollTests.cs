@@ -490,7 +490,7 @@ public class MultiRollViewTests
 
             Assert.Equal(["Roll 1", "Roll 2", "Roll 3"], ui.Texts().Where(t => t.Name == "BatchLabelText").Select(t => t.Text).ToArray());
             Assert.Equal(3, ui.Texts().Count(t => t.Text == "Rolled 7"));
-            Assert.Equal(3, ui.Texts().Count(t => t.Text == "Abandoned chapel" && t.FontSize == 26));
+            Assert.Equal(3, ui.Texts().Count(t => t.Text == "Abandoned chapel" && t.Name == "ResultText"));
             Assert.Equal(4, ui.Db.GetRollHistory().Count);
             Assert.Equal(3, box.SelectedItem);
         });

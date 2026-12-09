@@ -28,13 +28,13 @@ public class DiceModifierViewTests
             Assert.Contains(ui.Texts(), t => t.Text == "2d6+1 · legal rolls 3–13");        // the expression stays visible
             ui.Click("Roll");
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 7 (2d6+1)");
-            Assert.Contains(ui.Texts(), t => t.Text == "Wary" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "Wary" && t.Name == "ResultText");
 
             var manual = ui.One<TextBox>(t => t.Name == "ManualBox");
             manual.Text = "9";                                                            // the final number, worked out by hand
             ui.Click("Resolve");
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 9 (2d6+1)");
-            Assert.Contains(ui.Texts(), t => t.Text == "Curious" && t.FontSize == 26);      // resolved as 9, not shifted again
+            Assert.Contains(ui.Texts(), t => t.Text == "Curious" && t.Name == "ResultText");      // resolved as 9, not shifted again
 
             manual.Text = "2";
             ui.Click("Resolve");

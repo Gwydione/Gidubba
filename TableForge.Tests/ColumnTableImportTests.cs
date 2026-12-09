@@ -220,7 +220,7 @@ public class ColumnTableImportTests
             ui.Click("Save Table"); // Review reloads the persisted table before opening it for rolling.
             ui.Click("Roll");
             Assert.Equal(["Watch the tide", "Meet 40 hikers", "Rest by a cairn"],
-                ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
+                ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
         });
     }
 }

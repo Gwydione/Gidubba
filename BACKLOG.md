@@ -24,6 +24,9 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
   current outcome over Complete Result and Recent rolls after reserving space for the pinned controls. The owner
   accepted the tab order and the visibility of active options and warnings. Layout below the tested 1000×640 minimum
   can be constrained.
+- **Unified Complete Result Phase 3:** All eight owner scenarios and both visual refinements passed; independent
+  review returned PASS WITH QUALIFICATIONS with no blocking defects. The interactive trail is now the one Complete
+  Result display, under a pinned header; the separate panel and its duplication of the current outcome are gone.
 - **Current-outcome gameplay Phase 2:** All six owner scenarios passed and independent review found no blocking
   defects. Each step displays its latest accepted action and Recent rolls retains 50 entries. The owner accepted
   shared-path coverage for partial batches and exhausted Unique rows at a Back step. Latest roll overlay mode
@@ -82,9 +85,15 @@ These are items to revisit. The Phase 2 checkpoint authorizes no further impleme
 
 - **Current outcome and history.** Review current-result prominence and scrolling, including the minor initial-roll
   imperfection, and improve Recent rolls navigation and readability.
+  - **Recent rolls review (Phase 3 acceptance observations, 2026-12-09).** Clicking a historical roll reopens its source
+    table and discards the current gameplay sequence; the owner found this somewhat unintuitive. Expanded Recent rolls
+    can take substantial vertical space from current gameplay. Not to be addressed before the planned Recent rolls
+    review.
 - **Result presentation.** Review compact result-set labels and results, typography and spacing. Revisit Complete
-  Result sizing and duplication with the current outcome, and transient movement during rolling. The contextual
-  presentation decisions in item 4 still apply.
+  Result sizing (the fixed room kept for results against Recent rolls and the dddice display) and transient movement
+  during rolling. The contextual presentation decisions in item 4 still apply.
+  - **Resolved (Phase 3, 2026-12-09):** Complete Result display duplication with the current outcome. The results
+    appear once, in the unified Complete Result.
 - **Streaming Overlay.** Revisit presentation of multi-roll results.
 - **Gameplay and editing controls.** Review an Edit action beside the current table heading, Review/Edit toolbar
   organization and wrapping (see defect #1), and the organization of table options. Revisit consistent visual styling.

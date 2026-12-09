@@ -204,7 +204,7 @@ public class LinkedViewTests
             // The number is shown once, not once per result set.
             Assert.Equal(["Rolled 68"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
 
-            var outputs = ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray();
+            var outputs = ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray();
             Assert.Equal(["Smell of burning flesh", "Hissing", "Grated floors reveal dozens of people below"], outputs);
             foreach (var heading in new[] { "Ambient", "Noise", "General Feature" })
                 Assert.Contains(ui.Texts(), t => t.Text == heading && t.FontWeight == FontWeights.SemiBold);
@@ -221,17 +221,17 @@ public class LinkedViewTests
 
             ui.SelectTable("Scavenging");
             ui.Click("Roll");
-            Assert.Contains(ui.Texts(), t => t.Text == "1x Scavenged Item" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "1x Scavenged Item" && t.Name == "ResultText");
             Assert.True(ui.HasVisibleButton("Open Scavenged Items"));
 
             // Follow: the child becomes current but is NOT rolled.
             ui.Click("Open Scavenged Items");
             Assert.Equal(1, ui.Dice.Calls);
             Assert.Equal(2, ((RollViewModel)ui.Main.Current!).Steps.Count);
-            Assert.Contains(ui.Texts(), t => t.Text == "Scavenged Items" && t.FontSize == 24);
-            Assert.Contains(ui.Texts(), t => t.Text == "Not rolled yet.");               // the child shows as un-rolled
+            Assert.Contains(ui.Texts(), t => t.Text == "Scavenged Items" && t.Name == "StepTitleText");
+            Assert.Contains(ui.Texts(), t => t.Text == "Press Roll above to continue."); // the child shows as un-rolled, and what to do
             Assert.Equal(["Rolled 6"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
-            Assert.Equal(["1x Scavenged Item"], ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
+            Assert.Equal(["1x Scavenged Item"], ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
             Assert.False(ui.HasVisibleButton("Open Scavenged Items"));                    // parent's action is spent
             Assert.Contains(ui.Texts(), t => t.Text == "→ Scavenged Items");
 
@@ -240,8 +240,8 @@ public class LinkedViewTests
             ui.Click("Roll");
             Assert.Equal(2, ui.Dice.Calls);
             Assert.Equal(["Rolled 6", "Rolled 12"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
-            Assert.Equal(["1x Scavenged Item", "D4 rations"], ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
-            Assert.Equal(["Scavenging", "Scavenged Items"], ui.Texts().Where(t => t.FontSize == 24).Select(t => t.Text).ToArray());
+            Assert.Equal(["1x Scavenged Item", "D4 rations"], ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
+            Assert.Equal(["Scavenging", "Scavenged Items"], ui.Texts().Where(t => t.Name == "StepTitleText").Select(t => t.Text).ToArray());
 
             // Rolling the child again replaces its outcome without adding a level.
             ui.Dice.Value = 20;
@@ -262,7 +262,7 @@ public class LinkedViewTests
             ui.Click("Roll");
             ui.Click("Open Unusual Temperature");
             Assert.Contains(ui.Texts(), t => t.Text == "d4 · legal rolls 1–4");
-            Assert.Contains(ui.Texts(), t => t.Text == "Not rolled yet.");
+            Assert.Contains(ui.Texts(), t => t.Text == "Press Roll above to continue.");
             Assert.Equal(["d20"], ui.Dice.Requested);                                  // following never rolls
 
             ui.Dice.Value = 3;
@@ -273,9 +273,9 @@ public class LinkedViewTests
             Assert.Equal("Unusual Temperature", session.Current.Table.Name);
             Assert.Single(session.Steps[0].Outcomes);                                   // the parent was not rerolled
             Assert.Single(session.Steps[1].Outcomes);
-            Assert.DoesNotContain(ui.Texts(), t => t.Text == "Not rolled yet.");
+            Assert.DoesNotContain(ui.Texts(), t => t.Name == "NotRolledText");
             Assert.Equal(["Rolled 19", "Rolled 3"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
-            Assert.Equal(["Unusual Temperature", "Heatwave"], ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
+            Assert.Equal(["Unusual Temperature", "Heatwave"], ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
         });
     }
 
@@ -289,7 +289,7 @@ public class LinkedViewTests
             ui.SelectTable("Scavenging");
             ui.Click("Roll");
 
-            Assert.Contains(ui.Texts(), t => t.Text == "2x Scavenged Items" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "2x Scavenged Items" && t.Name == "ResultText");
             Assert.Contains(ui.Texts(), t => t.Text.StartsWith("⚠ Unresolved link to “Scavenged Items”"));
             Assert.False(ui.HasVisibleButton("Open Scavenged Items"));
             Assert.Single(((RollViewModel)ui.Main.Current!).Steps);

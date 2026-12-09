@@ -67,10 +67,38 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- Complete Result: the current step's restrained green edge and its "Current" tag (the Roll button's green, lightly). -->
+        <SolidColorBrush x:Key="CurrentAccent" Color="#2E6B3A" />
+        <SolidColorBrush x:Key="BatchBand" Color="#EDF6EF" />
+        <Style x:Key="CurrentTagPill" TargetType="Border">
+            <Setter Property="Background" Value="#E6F2E9" />
+            <Setter Property="BorderBrush" Value="#C3DECB" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="6,0,6,1" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+        </Style>
+        <!-- A linked step's compact note ("Auto-followed from Area Type (5)", "Back to the original table"). -->
+        <Style x:Key="StepNote" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,1" />
+        </Style>
+        <!-- One part of a roll's metadata line, and the dot between two parts. -->
+        <Style x:Key="OutcomeMeta" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#555" />
+        </Style>
+        <Style x:Key="OutcomeMetaSeparator" TargetType="TextBlock" BasedOn="{StaticResource OutcomeMeta}">
+            <Setter Property="Foreground" Value="#999" />
+            <Setter Property="Margin" Value="6,0" />
+        </Style>
       </ResourceDictionary>
     </UserControl.Resources>
 
-    <!-- The controls and Complete Result stay above the scrolling trail. -->
+    <!-- The controls and the Complete Result header stay above one scrolling area: the results, then the entries. -->
     <Grid x:Name="RollLayout">
     <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -171,225 +199,255 @@
                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
     </StackPanel>
 
-    <!-- The newest chain of rolls as one readable block (see CompleteResultBuilder). Shown only when there is something to
-         assemble (a linked table, or several results of one action); a plain roll looks exactly as it always did. Its body has
-         its own bounded scroll (see UpdateCompleteResultHeight), and collapsed it is only its header. -->
-    <!-- Its body is not a Tab stop (Tab goes toggle → Copy → trail); with either of those focused, Page Up / Page Down / Home /
-         End scroll it (see OnCompleteResultKeyDown). -->
-    <Border x:Name="CompleteResultPanel" Grid.Row="1" Background="#F7F8FA" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="12,2,16,6"
-            Visibility="{Binding CompleteResult.IsVisible, Converter={StaticResource BoolToVis}}" KeyDown="OnCompleteResultKeyDown">
+    <!-- Complete Result: a slim pinned header for the results below — the one display of the current sequence. Collapsed, the
+         results are hidden so the entries can be browsed; Roll or a valid entered result opens them again. Copy Complete Result
+         copies what CompleteResultBuilder assembles from the same sequence (the Streaming Overlay uses it too). With the header or
+         Copy focused, Page Up, Page Down, Home and End scroll the results and entries below (see OnCompleteResultKeyDown). -->
+    <Border x:Name="CompleteResultPanel" Grid.Row="1" Background="#F7F8FA" BorderBrush="#DDD" BorderThickness="0,1,0,1" Padding="12,0,16,0"
+            KeyDown="OnCompleteResultKeyDown">
         <Grid>
-            <Expander x:Name="CompleteResultExpander" IsExpanded="{Binding IsCompleteResultExpanded}"
+            <Expander x:Name="CompleteResultExpander" IsExpanded="{Binding IsCompleteResultExpanded}" VerticalAlignment="Center"
                       AutomationProperties.Name="{Binding CompleteResultHeading}"
-                      AutomationProperties.HelpText="Page Up and Page Down scroll the complete result; Home and End go to its start and end.">
+                      AutomationProperties.HelpText="Shows or hides the results. The table's entries stay below.">
                 <Expander.Header>
-                    <TextBlock x:Name="CompleteResultHeadingText" Text="{Binding CompleteResultHeading}" FontWeight="SemiBold" Margin="4,4,0,4" />
+                    <TextBlock x:Name="CompleteResultHeadingText" Text="{Binding CompleteResultHeading}" FontWeight="SemiBold" Margin="4,3,0,3" />
                 </Expander.Header>
-                <ScrollViewer x:Name="CompleteResultScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              Margin="0,2,0,0" Focusable="False" AutomationProperties.Name="Complete result text">
-                    <StackPanel Margin="22,0,4,0">
-                        <ItemsControl x:Name="CompleteResultPieces" ItemsSource="{Binding CompleteResult.Pieces}" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,0,0,6">
-                                        <!-- "Occupants · 11 (resolved as 10)": which table and roll this part came from. Shown, never copied. -->
-                                        <TextBlock x:Name="CompleteResultCaption" Text="{Binding Caption}" FontSize="12" Foreground="#666" TextWrapping="Wrap" />
-                                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel>
-                                                        <TextBlock x:Name="CompleteResultLineText" views:FormattedText.Segments="{Binding ShownSegments}"
-                                                                   FontSize="18" TextWrapping="Wrap">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="TextBlock">
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource ProblemText}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
-                                                        </TextBlock>
-                                                        <!-- A link this last result did not, or could not, follow. Shown, never copied. -->
-                                                        <TextBlock x:Name="CompleteResultNote" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
-                                                                   Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="TextBlock">
-                                                                    <Setter Property="Foreground" Value="#777" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsWarningNote}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource WarningText}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
-                                                        </TextBlock>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <!-- The linked table the chain is waiting on ("→ Loot — not rolled yet"). Shown, never copied. -->
-                        <TextBlock x:Name="CompleteResultPendingText" Text="{Binding CompleteResultPendingText}" FontStyle="Italic" Foreground="#777"
-                                   TextWrapping="Wrap" Margin="0,0,0,4"
-                                   Visibility="{Binding HasCompleteResultPending, Converter={StaticResource BoolToVis}}" />
-                    </StackPanel>
-                </ScrollViewer>
             </Expander>
             <!-- Beside the header, outside the Expander's toggle, so it is its own button (and its own Tab stop). -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <TextBlock x:Name="CompleteResultCopyMessageText" Text="{Binding CompleteResultCopyMessage}" Foreground="#2E6B3A"
                            VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="320" TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding CompleteResultCopyMessage}"
                            Visibility="{Binding HasCompleteResultCopyMessage, Converter={StaticResource BoolToVis}}" />
-                <Button x:Name="CopyCompleteResultButton" Content="Copy Complete Result" Padding="10,2" VerticalAlignment="Center"
+                <Button x:Name="CopyCompleteResultButton" Content="Copy Complete Result" Padding="10,1" Margin="0,2" VerticalAlignment="Center"
                         Command="{Binding CopyCompleteResultCommand}"
-                        ToolTip="Copy the result text above, one result per line (without the table names and rolls)" />
+                        ToolTip="Copy the results below, one per line (without the table names and rolls)" />
             </StackPanel>
         </Grid>
     </Border>
 
+    <!-- One scrolling area: the results, then the current table's entries. -->
     <ScrollViewer x:Name="TrailScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="TrailContent" Margin="16,8">
 
-            <!-- The active sequence, with the latest action at each step. -->
-            <ItemsControl x:Name="StepsList" ItemsSource="{Binding Steps}">
+            <!-- The active sequence, oldest step first, each with its latest action. Hidden while Complete Result is collapsed. -->
+            <ItemsControl x:Name="StepsList" ItemsSource="{Binding Steps}" AutomationProperties.Name="Complete result" Focusable="False"
+                          Visibility="{Binding IsCompleteResultExpanded, Converter={StaticResource BoolToVis}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="↓" FontSize="22" Foreground="#888" Margin="0,0,0,6">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFirst}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                        <!-- With several steps, the current one has a green edge and a "Current" tag. One step needs neither. -->
+                        <Border x:Name="StepPanel" Margin="0,0,0,10">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                    <Setter Property="BorderThickness" Value="3,0,0,0" />
+                                    <Setter Property="Padding" Value="10,0,0,0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource CurrentAccent}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Items.Count, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="1">
+                                            <Setter Property="BorderThickness" Value="0" />
+                                            <Setter Property="Padding" Value="0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <!-- Only for a step auto-follow opened: a compact note of where it came from (the parent's result is on the step above). -->
+                                <TextBlock x:Name="AutoFollowedFromText" Text="{Binding AutoFollowedFrom}" Style="{StaticResource StepNote}"
+                                           Visibility="{Binding IsAutoFollowed, Converter={StaticResource BoolToVis}}" />
+                                <!-- Only for a step Back to the original table added. -->
+                                <TextBlock x:Name="ReturnedText" Text="Back to the original table" Style="{StaticResource StepNote}"
+                                           Visibility="{Binding IsReturn, Converter={StaticResource BoolToVis}}" />
+                                <!-- A linked sequence names each step ("↳" for a linked one). A single step already has the pinned heading. -->
+                                <WrapPanel x:Name="StepHeading" Margin="0,0,0,2">
+                                    <WrapPanel.Style>
+                                        <Style TargetType="WrapPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="1">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </WrapPanel.Style>
+                                    <TextBlock x:Name="LinkedStepMark" Text="↳" FontSize="18" Foreground="#888" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFirst}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock x:Name="StepTitleText" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
+                                    <TextBlock x:Name="StepDiceInfoText" Text="{Binding DiceInfo}" FontSize="13" Foreground="#666" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                                    <!-- Words, never colour alone: the green edge is repeated as a tag. -->
+                                    <Border x:Name="CurrentTagPill" Style="{StaticResource CurrentTagPill}" VerticalAlignment="Center"
+                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock x:Name="CurrentTagText" Text="Current" FontSize="11" Foreground="#234B39" />
+                                    </Border>
+                                </WrapPanel>
+                                <!-- The table's own description, when it has one: secondary, plain, wrapping. Collapsed (no space at all) when empty. -->
+                                <TextBlock x:Name="DescriptionText" Text="{Binding Description}" Foreground="#666" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}" />
+                                <!-- A Manual-selection table: a small hint that its result is meant to be chosen. Roll still works as always. -->
+                                <TextBlock x:Name="ManualSelectionHint" Text="Manual-selection table: choose the result and enter it above."
+                                           Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Visibility="{Binding IsManualSelection, Converter={StaticResource BoolToVis}}" />
+                                <!-- A step without a result yet: "Not rolled yet.", "Rolling…" or why auto-follow left it unrolled. -->
+                                <TextBlock x:Name="NotRolledText" Text="{Binding NotRolledText}" Foreground="#777" FontStyle="Italic" Margin="0,0,0,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasOutcomes}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
 
-                            <!-- Only for a step auto-follow opened: a compact note of where it came from (the parent's result is on the step above). -->
-                            <TextBlock x:Name="AutoFollowedFromText" Text="{Binding AutoFollowedFrom}" Foreground="#666" FontStyle="Italic"
-                                       TextWrapping="Wrap" Margin="0,0,0,2"
-                                       Visibility="{Binding IsAutoFollowed, Converter={StaticResource BoolToVis}}" />
-                            <!-- Only for a step Back to the original table added. -->
-                            <TextBlock x:Name="ReturnedText" Text="Back to the original table" Foreground="#666" FontStyle="Italic"
-                                       TextWrapping="Wrap" Margin="0,0,0,2"
-                                       Visibility="{Binding IsReturn, Converter={StaticResource BoolToVis}}" />
-                            <!-- A linked trail keeps each step's identity. A single step already has the pinned heading. -->
-                            <StackPanel Margin="0,0,0,4">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Items.Count, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="1">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding DiceInfo}" Foreground="#666" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <!-- The table's own description, when it has one: secondary, plain, wrapping. Collapsed (no space at all) when empty. -->
-                            <TextBlock x:Name="DescriptionText" Text="{Binding Description}" Foreground="#666" TextWrapping="Wrap" Margin="0,0,0,4"
-                                       Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}" />
-                            <!-- A Manual-selection table: a small hint that its result is meant to be chosen. Roll still works as always. -->
-                            <TextBlock x:Name="ManualSelectionHint" Text="Manual-selection table: choose the result and enter it above."
-                                       Foreground="{StaticResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,4"
-                                       Visibility="{Binding IsManualSelection, Converter={StaticResource BoolToVis}}" />
-                            <TextBlock Text="Not rolled yet." Foreground="#888" FontStyle="Italic" Margin="0,0,0,4">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasOutcomes}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-
-                            <!-- Each roll is shown once, followed by the output of every result set. -->
-                            <ItemsControl ItemsSource="{Binding Outcomes}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,0,10">
-                                            <!-- "Roll 2": only for the results of one Roll action that made several rolls, each kept separate. -->
-                                            <TextBlock x:Name="BatchLabelText" Text="{Binding BatchLabel}" FontWeight="SemiBold" Foreground="#333" Margin="0,4,0,2"
-                                                       Visibility="{Binding HasBatchLabel, Converter={StaticResource BoolToVis}}" />
-                                            <TextBlock Text="{Binding Display}" FontSize="16" Foreground="#555" Margin="0,0,0,4" />
-                                            <!-- Only for a roll that used a situational modifier: how the final number was reached. -->
-                                            <TextBlock Text="{Binding Breakdown}" Foreground="#555" Margin="0,-2,0,4"
-                                                       Visibility="{Binding HasBreakdown, Converter={StaticResource BoolToVis}}" />
-                                            <!-- Only for a roll the table's Clamp to Range looked up at a boundary: the number above stays
-                                                 what was calculated; this is the value the table was resolved with. -->
-                                            <TextBlock x:Name="ClampNoteText" Text="{Binding ClampNote}" Foreground="#555" FontWeight="SemiBold" Margin="0,-2,0,4"
-                                                       Visibility="{Binding HasClampNote, Converter={StaticResource BoolToVis}}" />
-                                            <!-- Only for a result that took rerolls: used Unique results came up first and were rolled again.
-                                                 The rejected throws themselves are never shown. -->
-                                            <TextBlock x:Name="RerollNoteText" Text="{Binding RerollNote}" Foreground="#555" Margin="0,-2,0,4"
-                                                       ToolTip="Used Unique results came up first, so the same dice were rolled again."
-                                                       Visibility="{Binding HasRerollNote, Converter={StaticResource BoolToVis}}" />
-                                            <ItemsControl ItemsSource="{Binding Lines}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <StackPanel Margin="0,0,0,8">
-                                                            <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" Foreground="#555"
-                                                                       Visibility="{Binding HasHeading, Converter={StaticResource BoolToVis}}" />
-                                                            <TextBlock views:FormattedText.Segments="{Binding Segments}" FontSize="26" TextWrapping="Wrap">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                                                                                <Setter Property="Foreground" Value="{StaticResource ProblemText}" />
-                                                                                <Setter Property="FontSize" Value="18" />
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
-                                                            <!-- The text above with each rolled inline expression replaced in place by its latest value
-                                                                 ("You gain +3 Armor"). A transient, subordinate copy: the text above never changes. -->
-                                                            <TextBlock x:Name="ResolvedInlineText" views:FormattedText.Segments="{Binding ResolvedSegments}"
-                                                                       FontSize="18" Foreground="#555" TextWrapping="Wrap" Margin="0,4,0,0"
-                                                                       Visibility="{Binding ShowResolved, Converter={StaticResource BoolToVis}}" />
-                                                            <!-- Dice expressions found inside the text above, offered as separate, user-triggered rolls. -->
-                                                            <ItemsControl ItemsSource="{Binding InlineActions}" Margin="0,4,0,0"
-                                                                          Visibility="{Binding ShowInlineActions, Converter={StaticResource BoolToVis}}">
-                                                                <ItemsControl.ItemsPanel>
-                                                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                                                </ItemsControl.ItemsPanel>
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <Button Content="{Binding RollLabel}" Command="{Binding RollCommand}"
-                                                                                Padding="10,3" Margin="0,2,8,0" VerticalAlignment="Center" />
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                            <!-- A link is only ever followed by the user, and never rolls the destination. -->
-                                                            <Button Content="{Binding FollowLabel}" Command="{Binding FollowCommand}"
-                                                                    HorizontalAlignment="Left" Padding="14,5" Margin="0,4,0,0"
-                                                                    Visibility="{Binding ShowFollow, Converter={StaticResource BoolToVis}}" />
-                                                            <TextBlock Text="{Binding LinkedNote}" Foreground="#777" Margin="0,2,0,0"
-                                                                       Visibility="{Binding ShowLinkedNote, Converter={StaticResource BoolToVis}}" />
-                                                            <TextBlock Text="{Binding UnresolvedNote}" Foreground="{StaticResource WarningText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                                                       Visibility="{Binding ShowUnresolved, Converter={StaticResource BoolToVis}}" />
-                                                            <TextBlock Text="⚠ The linked table no longer exists." Foreground="{StaticResource WarningText}" Margin="0,4,0,0"
-                                                                       Visibility="{Binding ShowMissing, Converter={StaticResource BoolToVis}}" />
+                                <!-- The step's latest action: each roll once, with every result set's output. Result-set labels line up
+                                     across the whole action (one shared size scope per step). -->
+                                <ItemsControl x:Name="OutcomesList" ItemsSource="{Binding Outcomes}" Grid.IsSharedSizeScope="True" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,2,0,6">
+                                                <!-- One compact, wrapping line: "Roll 2 · Rolled 14 · entered · 11 +3 situational · Resolved as 6
+                                                     (clamped) · Rerolled 2×". Only the parts that apply are shown. -->
+                                                <!-- One of several rolls from one action: the line is shaded light green, so each roll's
+                                                     results read as a group. The results themselves stay on white. -->
+                                                <Border x:Name="OutcomeMetadataBand" Margin="0,0,0,2" CornerRadius="2">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasBatchLabel}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource BatchBand}" />
+                                                                    <Setter Property="Padding" Value="6,1" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <WrapPanel x:Name="OutcomeMetadata">
+                                                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasBatchLabel, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock x:Name="BatchLabelText" Text="{Binding BatchLabel}" Style="{StaticResource OutcomeMeta}"
+                                                                       FontWeight="SemiBold" Foreground="#333" />
+                                                            <TextBlock Text="·" Style="{StaticResource OutcomeMetaSeparator}" />
                                                         </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
+                                                        <TextBlock x:Name="RollDisplayText" Text="{Binding Display}" Style="{StaticResource OutcomeMeta}" />
+                                                        <StackPanel Orientation="Horizontal" Visibility="{Binding Entered, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="·" Style="{StaticResource OutcomeMetaSeparator}" />
+                                                            <TextBlock x:Name="EnteredText" Text="entered" Style="{StaticResource OutcomeMeta}"
+                                                                       ToolTip="A result entered by hand, not rolled." />
+                                                        </StackPanel>
+                                                        <!-- Only for a roll that used a situational modifier: how the final number was reached. -->
+                                                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasBreakdown, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="·" Style="{StaticResource OutcomeMetaSeparator}" />
+                                                            <TextBlock x:Name="BreakdownText" Text="{Binding Breakdown}" Style="{StaticResource OutcomeMeta}" />
+                                                        </StackPanel>
+                                                        <!-- Only for a roll the table's Clamp to Range looked up at a boundary: the number before stays
+                                                             what was calculated; this is the value the table was resolved with. -->
+                                                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasClampNote, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="·" Style="{StaticResource OutcomeMetaSeparator}" />
+                                                            <TextBlock x:Name="ClampNoteText" Text="{Binding ClampNote}" Style="{StaticResource OutcomeMeta}" FontWeight="SemiBold" />
+                                                        </StackPanel>
+                                                        <!-- Only for a result that took rerolls: used Unique results came up first and were rolled again.
+                                                             The rejected throws themselves are never shown. -->
+                                                        <StackPanel Orientation="Horizontal" Visibility="{Binding HasRerollNote, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="·" Style="{StaticResource OutcomeMetaSeparator}" />
+                                                            <TextBlock x:Name="RerollNoteText" Text="{Binding RerollNote}" Style="{StaticResource OutcomeMeta}"
+                                                                       ToolTip="Used Unique results came up first, so the same dice were rolled again." />
+                                                        </StackPanel>
+                                                    </WrapPanel>
+                                                </Border>
+                                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <!-- Two columns: the result set's name beside its output. An unnamed set spans both. -->
+                                                            <Grid Margin="0,0,0,4">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="ResultSetLabel" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock x:Name="ResultSetLabel" Text="{Binding Heading, StringFormat={}{0}:}" FontSize="14" FontWeight="SemiBold" Foreground="#555"
+                                                                           MaxWidth="180" TextWrapping="Wrap" Margin="0,4,14,0" VerticalAlignment="Top"
+                                                                           Visibility="{Binding HasHeading, Converter={StaticResource BoolToVis}}" />
+                                                                <StackPanel>
+                                                                    <StackPanel.Style>
+                                                                        <Style TargetType="StackPanel">
+                                                                            <Setter Property="Grid.Column" Value="1" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding HasHeading}" Value="False">
+                                                                                    <Setter Property="Grid.Column" Value="0" />
+                                                                                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </StackPanel.Style>
+                                                                    <!-- The current step's results are the largest; an earlier step's are smaller. The second
+                                                                         ItemsControl up is the step's own OutcomesList, whose context is the step. -->
+                                                                    <TextBlock x:Name="ResultText" views:FormattedText.Segments="{Binding Segments}" TextWrapping="Wrap">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="FontSize" Value="22" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding DataContext.IsCurrent, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}" Value="False">
+                                                                                        <Setter Property="FontSize" Value="18" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{StaticResource ProblemText}" />
+                                                                                        <Setter Property="FontSize" Value="16" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                    <!-- The text above with each rolled inline expression replaced in place by its latest value
+                                                                         ("You gain +3 Armor"). A transient, subordinate copy: the text above never changes. -->
+                                                                    <TextBlock x:Name="ResolvedInlineText" views:FormattedText.Segments="{Binding ResolvedSegments}"
+                                                                               FontSize="16" Foreground="#555" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                                               Visibility="{Binding ShowResolved, Converter={StaticResource BoolToVis}}" />
+                                                                    <!-- Dice expressions found inside the text above, offered as separate, user-triggered rolls. -->
+                                                                    <ItemsControl ItemsSource="{Binding InlineActions}" Margin="0,2,0,0" Focusable="False"
+                                                                                  Visibility="{Binding ShowInlineActions, Converter={StaticResource BoolToVis}}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <Button Content="{Binding RollLabel}" Command="{Binding RollCommand}"
+                                                                                        Padding="10,2" Margin="0,2,8,0" VerticalAlignment="Center" />
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                    <!-- A link is only ever followed by the user (or auto-follow), and Open never rolls the destination. -->
+                                                                    <Button Content="{Binding FollowLabel}" Command="{Binding FollowCommand}"
+                                                                            HorizontalAlignment="Left" Padding="12,3" Margin="0,4,0,0"
+                                                                            Visibility="{Binding ShowFollow, Converter={StaticResource BoolToVis}}" />
+                                                                    <!-- "→ Loot" where the sequence went; "→ Loot (not followed)" for a link it left. -->
+                                                                    <TextBlock x:Name="LinkedNoteText" Text="{Binding LinkedNote}" FontSize="13" Foreground="#666" Margin="0,2,0,0"
+                                                                               TextWrapping="Wrap" Visibility="{Binding ShowLinkedNote, Converter={StaticResource BoolToVis}}" />
+                                                                    <TextBlock Text="{Binding UnresolvedNote}" Foreground="{StaticResource WarningText}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                                                               Visibility="{Binding ShowUnresolved, Converter={StaticResource BoolToVis}}" />
+                                                                    <TextBlock Text="⚠ The linked table no longer exists." Foreground="{StaticResource WarningText}" Margin="0,2,0,0"
+                                                                               TextWrapping="Wrap" Visibility="{Binding ShowMissing, Converter={StaticResource BoolToVis}}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

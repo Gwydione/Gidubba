@@ -623,8 +623,8 @@ public class ReturnAndSelectionViewTests
             Assert.Equal(3, session.Steps.Count);
             Assert.Equal("Scavenging", ((TableSummary)list.SelectedItem).Name);
             Assert.False(ui.HasVisibleButton("← Back to Scavenging"));
-            Assert.Equal(["Scavenging", "Scavenged Items", "Scavenging"], ui.Texts().Where(t => t.FontSize == 24).Select(t => t.Text).ToArray());
-            Assert.Equal(["1x Scavenged Item", "D4 rations"], ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
+            Assert.Equal(["Scavenging", "Scavenged Items", "Scavenging"], ui.Texts().Where(t => t.Name == "StepTitleText").Select(t => t.Text).ToArray());
+            Assert.Equal(["1x Scavenged Item", "D4 rations"], ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
             Assert.Contains(ui.Texts(), t => t.Name == "ReturnedText");
             Assert.Equal(2, ui.Dice.Calls);
 

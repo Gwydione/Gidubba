@@ -112,14 +112,14 @@ public class ViewTests
             Click(window, "Roll");
             Layout();
             Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "Rolled 9");
-            Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "D20 Construction Supplies" && t.FontSize == 26);
+            Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "D20 Construction Supplies" && t.Name == "ResultText");
 
             // 6. manual legal roll
             Find<TextBox>(window, t => t.Name == "ManualBox").Text = "1";
             Click(window, "Resolve");
             Layout();
             Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "Rolled 1");
-            Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "Backpack (canvas)" && t.FontSize == 26);
+            Assert.Contains(FindAll<TextBlock>(window), t => t.Text == "Backpack (canvas)" && t.Name == "ResultText");
 
             // ...and an illegal one is refused visibly.
             Find<TextBox>(window, t => t.Name == "ManualBox").Text = "11";

@@ -685,7 +685,7 @@ public class ClampToRangeViewTests
             ui.Click("Roll");
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 8");            // the calculated number stays visible
             Assert.Contains(ui.Texts(), t => t.Text == "Resolved as 6 (clamped)");
-            Assert.Contains(ui.Texts(), t => t.Text == "Dangerous Encounter" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "Dangerous Encounter" && t.Name == "ResultText");
 
             SetClamp(ui, "Encounters", on: false);
             ui.SelectTable("Encounters");

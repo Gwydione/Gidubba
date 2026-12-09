@@ -22,7 +22,7 @@ Gidubba can also:
 - roll with fast **Built-in dice**, or optionally with **dddice** 3D visual dice, including themes from your own
   dddice account;
 - follow **linked tables** ("Scavenging → Scavenged Items") and roll **inline dice** inside results ("gain 1d4 Armor");
-- read a whole chain of linked rolls at once in the **Complete Result** panel, and copy it as plain text;
+- read a whole chain of linked rolls at once in the **Complete Result**, and copy it as plain text;
 - optionally **auto-follow linked tables**, rolling down a chain of linked tables by itself, and stopping to let you
   choose on **Manual-selection tables** such as a "current depth" selector;
 - make words in a result **bold** or *italic* on the Review screen, shown that way when it is rolled;
@@ -160,11 +160,12 @@ components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 2. Choose **Paste Table…**, paste the copied text, and choose **Interpret** (or **Ctrl+Enter**). Check the result on the
    Review screen — notes beside rows say where the parser was unsure — then **Save Table**.
 3. Choose a table to open it, then **Roll** (or type a number in **Enter a roll** and press **Enter**). The current table
-   heading and roll controls stay above the trail as it scrolls. A successful roll or manual entry replaces the previous
-   outcome at that step. All result sets from the roll stay together.
+   heading, the roll controls and the [Complete Result](#complete-result) header stay in place above the results as they
+   scroll. A successful roll or manual entry replaces the previous outcome at that step. All result sets from the roll
+   stay together.
 4. If a result links to another table, a button appears; following it never rolls automatically, unless you turn on
-   [Auto-follow linked tables](#auto-follow-linked-tables). Once a roll leads on to other tables (or one Roll makes
-   several results), the [Complete Result](#complete-result) panel below the roll controls puts them together.
+   [Auto-follow linked tables](#auto-follow-linked-tables). The tables you follow are added below, in order, so the
+   Complete Result reads the whole sequence.
 5. After following one or more links, **← Back to …** in the roll controls makes the table you started from current
    again. The previous sequence stays visible until a successful roll or manual entry starts a new sequence. The table list
    selects the table the Roll screen is on, so **Edit table** and **Delete table** act on that table (when the list's
@@ -268,23 +269,30 @@ rolls or resolves, and it does not appear in the table list or Recent rolls.
 
 ## Complete Result
 
-When one roll leads to others (you follow a link, Auto-follow rolls down a chain, or one **Roll** makes several results),
-the **Complete Result** panel below the roll controls puts the results together in the order they were resolved,
-so the whole outcome reads in one place. The trail below keeps the latest action for each step of the sequence.
+The **Complete Result** is where every result appears: the current sequence of rolls, in the order they were resolved,
+with the table's entries below it in the same scrolling area. A slim **Complete Result** header stays in place under the
+roll controls.
 
-- Each part is the result's own text, as written: inline dice you rolled show their value, dice not rolled stay as written.
-  Gidubba never writes new text. A small caption above each part says which table and roll it came from, such as
-  "Occupants · 11 (resolved as 10)" for a clamped roll or "Area Type · 14 (entered)" for a result you typed.
-- Rolling a linked table again replaces that step's outcome in the panel and the trail. The other steps stay in place.
-- A linked table not rolled yet ends the panel with "→ Loot — not rolled yet" ("choose a result" for a Manual-selection
-  table). Links the last result did not follow are noted under it.
-- An ordinary single roll shows no panel, since it would only repeat the result right below.
-- **Copy Complete Result** copies the result text only, one result per line, without captions or notes. A named result set
-  reads "Name: text", and a "No entry covers N." message is copied with its table's name.
-- **← Back to …** keeps the previous Complete Result (headed "previous roll") until your next successful roll starts a new one.
-- The panel's height is limited, and it scrolls on its own. Click its heading to close or open it; it stays as you left it
-  while you are on that Roll screen. With its heading or **Copy Complete Result** focused, **Page Up** and **Page Down**
-  scroll it, and **Home** and **End** go to its start and end.
+- Each roll shows one line about the roll ("Roll 2 · Rolled 14 · Resolved as 6 (clamped)", "Rolled 14 · entered" for a
+  result you typed), then each result set's name beside its result ("Urban: …"). A result set without a name uses the
+  whole width. When one **Roll** makes several results, each roll's line is shaded light green. Results keep their own
+  bold and italic, and Gidubba never writes new text.
+- When you follow a link, the linked table is added below, marked **↳**, and the table you are rolling on is marked
+  **Current** with a green edge. Its results are shown larger than the earlier ones. A linked table you opened says
+  "Press Roll above to continue." until you roll it ("Rolling…" while its dice are in the air, "Not rolled: auto-follow
+  stopped." when Auto-follow stopped there). Other tables not rolled yet say "Not rolled yet."
+- A followed link reads "→ Loot" under its result; a link the sequence did not follow reads "→ Loot (not followed)".
+- Rolling a linked table again replaces that step's outcome. The other steps stay in place.
+- After a roll, the results scroll only as far as needed to show the current outcome, its heading included. When the
+  whole sequence fits, it is all shown.
+- **Copy Complete Result** copies the result text only, one result per line, without the roll lines or notes, for any
+  result, a single roll included. A named result set reads "Name: text", and a "No entry covers N." message is copied
+  with its table's name. Inline dice you rolled are copied with their value.
+- **← Back to …** keeps the previous sequence (headed "previous roll") until your next successful roll starts a new one.
+- Click the header to close the results and browse the table's entries; **Copy Complete Result** still works. **Roll**,
+  or a valid result you enter, opens them again, and every table you open starts with them open.
+- With the header or **Copy Complete Result** focused, **Page Up** and **Page Down** scroll the results and entries
+  below, and **Home** and **End** go to their start and end.
 - Nothing is saved, and Recent rolls still lists each roll. The Streaming Overlay shows the latest result only, unless you
   choose [Overlay shows: Complete result](#overlay-shows-latest-roll-or-complete-result).
 
@@ -764,8 +772,8 @@ What it shows:
 **Overlay shows** in **Streaming Overlay…** chooses what a roll puts on the overlay (new in 1.6.0). **Latest roll** is the
 default and works exactly as above.
 
-**Complete result** shows a chain of linked rolls, or one **Roll**'s several results, together, the same way the
-[Complete Result](#complete-result) panel assembles them. Viewers see "WALL SHRINE" and the god it is dedicated to, not
+**Complete result** shows a chain of linked rolls, or one **Roll**'s several results, together, the same way
+[Complete Result](#complete-result) copies them. Viewers see "WALL SHRINE" and the god it is dedicated to, not
 the god's name on its own.
 
 - The chain grows as each linked result arrives: with Auto-follow, one table after another; with dddice, once each table's

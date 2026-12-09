@@ -45,7 +45,7 @@ public class ImportViewTests
             ui.Click("Roll");
             Assert.Equal(["Rolled 68"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
             Assert.Equal(["Smell of burning flesh", "Hissing", "Grated floors reveal dozens of people below"],
-                ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
+                ui.Texts().Where(t => t.Name == "ResultText").Select(t => t.Text).ToArray());
         });
     }
 
@@ -151,7 +151,7 @@ public class ImportViewTests
 
             Assert.Equal(2, roll.Steps.Count);
             Assert.Equal(10, roll.Steps[0].Outcomes.Count);                  // the entire parent action is retained
-            Assert.True(IsInView(scroller, ui.Texts().Single(t => t.Text == "Scavenged Items" && t.FontSize == 24)), "the new step's heading must be visible");
+            Assert.True(IsInView(scroller, ui.Texts().Single(t => t.Text == "Scavenged Items" && t.Name == "StepTitleText")), "the new step's heading must be visible");
             Assert.Equal(rollPosition, rollButton.TranslatePoint(new Point(), ui.Window));
             Assert.Contains(ui.Texts(), t => t.Name == "CurrentTableHeading" && t.Text == "Scavenged Items");
             Assert.Contains(ui.Texts(), t => t.Name == "CurrentDiceInfo" && t.Text == roll.DiceInfo);
@@ -171,6 +171,8 @@ public class ImportViewTests
             before.RollCount = 10;
             ui.Layout();
             ui.Click("Roll 10 Times");
+            scroller.ScrollToEnd();                 // reading the entries below the ten results
+            ui.Layout();
             Assert.True(scroller.VerticalOffset > 0);
 
             ui.SelectTable("Scavenged Items");

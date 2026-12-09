@@ -17,11 +17,17 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
 - **Unsaved-work protection.** When an action would discard pasted text or an unsaved table, Gidubba asks first and
   defaults to **Keep editing**. You can switch or create collections while keeping the draft in its original
   collection. **Cancel** in the table editor returns to the table you were editing.
-- **Gameplay layout.** The current table heading and roll controls stay in view above Complete Result and the trail.
+- **Gameplay layout.** The current table heading and roll controls stay in view above the Complete Result.
   **Roll** comes first, and **Entries** keeps the table listing and its export controls together. Recent rolls yields
   space to the current outcome and Complete Result when the window is short.
 - **Current outcome.** Each step shows its latest successful roll, manual entry, or batch. Linked steps retain their
   parent outcomes, and after **Back** a successful roll starts a new sequence. Recent rolls retains the last 50 rolls.
+- **One Complete Result.** Results now appear once, in an interactive Complete Result above the table's entries, instead
+  of a separate panel repeating the trail. Result-set names sit beside their results, each roll has one compact line, and
+  in a linked sequence the current table is marked **Current**. A linked table you open says "Press Roll above to
+  continue." until it is rolled, and each of several rolls from one **Roll** has a light green line. A followed link
+  reads "→ Table"; one not followed says so. Collapse the header to browse the entries; **Roll** or a valid entered
+  result opens it again. **Copy Complete Result** now works for a single roll too.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

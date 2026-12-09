@@ -288,7 +288,7 @@ public class RichTextViewTests
             ui.SelectTable("Boons");
             ui.Click("Roll");
 
-            var result = ui.Texts().Single(t => t.Text == "You gain +1d4 Armor until next dawn." && t.FontSize == 26);
+            var result = ui.Texts().Single(t => t.Text == "You gain +1d4 Armor until next dawn." && t.Name == "ResultText");
             Assert.Equal([("You gain ", false, false), ("+1d4 Armor", true, true), (" until ", false, false), ("next dawn", false, true), (".", false, false)], Runs(result));
 
             ui.Click("Roll d4");

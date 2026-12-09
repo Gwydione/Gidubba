@@ -39,7 +39,7 @@ public class PortableCollectionViewTests
             // The imported link works: it follows to the imported copy of its destination, not the original.
             ui.SelectTable("Scavenging");
             ui.Click("Roll");
-            Assert.Contains(ui.Texts(), t => t.Text == "1x Scavenged Item" && t.FontSize == 26);
+            Assert.Contains(ui.Texts(), t => t.Text == "1x Scavenged Item" && t.Name == "ResultText");
             ui.Click("Open Scavenged Items");
             var followed = ((ViewModels.RollViewModel)ui.Main.Current!).Steps[^1].Table;
             Assert.Equal("Scavenged Items", followed.Name);
