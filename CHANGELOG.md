@@ -20,6 +20,8 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
 - **Gameplay layout.** The current table heading and roll controls stay in view above Complete Result and the trail.
   **Roll** comes first, and **Entries** keeps the table listing and its export controls together. Recent rolls yields
   space to the current outcome and Complete Result when the window is short.
+- **Current outcome.** Each step shows its latest successful roll, manual entry, or batch. Linked steps retain their
+  parent outcomes, and after **Back** a successful roll starts a new sequence. Recent rolls retains the last 50 rolls.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

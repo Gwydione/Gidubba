@@ -402,7 +402,7 @@
                     </TextBlock>
                   </Grid>
 
-                  <!-- Recent rolls: the last 10 rolls anywhere, newest first. Closed at start; open or closed stays as left for the
+                  <!-- Recent rolls: newest first across collections. Closed at start; open or closed stays as left for the
                        session, across tables and while hidden for editing. Hover for the full snapshot; clicking reopens the table. -->
                   <Expander x:Name="RecentRollsPanel" Grid.Row="1" IsExpanded="{Binding IsRecentRollsExpanded}" Padding="16,0,16,6"
                             SizeChanged="OnRecentRollsSpaceChanged"

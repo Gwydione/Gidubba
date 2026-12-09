@@ -88,7 +88,7 @@ public partial class RollView : UserControl
         CompleteResultScroller.MaxHeight = Math.Max(0, Math.Floor(body));
     }
 
-    private int _stepCount = 1;
+    private RollStepViewModel? _focusedStep;
 
     // ---- Modifier box: arriving at it selects its whole value, so typing replaces the "0" instead of joining it ("+20") ----
 
@@ -139,7 +139,7 @@ public partial class RollView : UserControl
         // This view is reused when another table is opened, so start that table at its top, ready to roll.
         TrailScroller.ScrollToTop();
         CompleteResultScroller.ScrollToTop();
-        _stepCount = (e.NewValue as RollViewModel)?.Steps.Count ?? 1;
+        _focusedStep = (e.NewValue as RollViewModel)?.Current;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => RollButton.Focus());
     }
 
@@ -163,13 +163,13 @@ public partial class RollView : UserControl
 
         // After following a link, focus goes to Roll for the new table. After an ordinary roll it stays where it was,
         // so someone typing several manual rolls in a row keeps their cursor in the box.
-        if (vm.Steps.Count != _stepCount)
+        var step = vm.Current;
+        if (!ReferenceEquals(step, _focusedStep))
         {
-            _stepCount = vm.Steps.Count;
+            _focusedStep = step;
             RollButton.Focus();
         }
 
-        var step = vm.Current;
         FrameworkElement? stepElement = FindContainer(StepsList, step);
         var anchor = step.Outcomes.Count > 0 && stepElement is not null
             ? FindContainer(stepElement, step.Outcomes[^1]) ?? stepElement

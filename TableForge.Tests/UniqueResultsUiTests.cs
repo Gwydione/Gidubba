@@ -325,13 +325,13 @@ public class UniqueResultsUiTests
         Assert.Equal([4, 0], db.Main.RecentRolls.Select(r => r.Item.RerolledCount).ToArray());
         Assert.Contains("Rerolled 4×", db.Main.RecentRolls[0].Detail);
         Assert.DoesNotContain("Rerolled", db.Main.RecentRolls[1].Detail);
-        Assert.Equal(10, MainViewModelRecentRollLimit(db));
+        Assert.Equal(50, MainViewModelRecentRollLimit(db));
     }
 
     private static int MainViewModelRecentRollLimit(Db db)
     {
         var id = db.Stored("Monsters").Id;
-        for (var i = 0; i < 12; i++) db.Database.AddRollHistory(new RollSnapshot(id, "Monsters", "d6", 5, "Rats", RerolledCount: 1));
+        for (var i = 0; i < 52; i++) db.Database.AddRollHistory(new RollSnapshot(id, "Monsters", "d6", 5, "Rats", RerolledCount: 1));
         db.Restart();
         return db.Main.RecentRolls.Count;
     }

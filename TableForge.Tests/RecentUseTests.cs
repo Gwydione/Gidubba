@@ -221,22 +221,22 @@ public class RecentUseTests
     // ---- retention and opening ----------------------------------------------------------------
 
     [Fact]
-    public void History_never_exceeds_ten_rolls()
+    public void History_never_exceeds_fifty_rolls()
     {
         using var w = new World();
         Fixtures.SeedScavenging(w.Db, w.Collection.Id);
         w.Start();
         var roll = w.Open("Scavenged Items");
 
-        for (var i = 1; i <= 15; i++)
+        for (var i = 0; i < 55; i++)
         {
-            w.Dice.Value = i;
+            w.Dice.Value = 1 + i % 20;
             roll.RollCommand.Execute(null);
-            Assert.True(w.Main.RecentRolls.Count <= 10);
+            Assert.True(w.Main.RecentRolls.Count <= 50);
         }
 
-        Assert.Equal(10, w.Main.RecentRolls.Count);
-        Assert.Equal(10, w.Db.GetRollHistory(100).Count);
+        Assert.Equal(50, w.Main.RecentRolls.Count);
+        Assert.Equal(50, w.Db.GetRollHistory(100).Count);
         Assert.Equal(15, w.Main.RecentRolls[0].Item.RollValue);      // newest first
         Assert.Equal(6, w.Main.RecentRolls[^1].Item.RollValue);      // and the oldest five have aged out
     }

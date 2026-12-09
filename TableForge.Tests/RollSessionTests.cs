@@ -75,7 +75,7 @@ public class RollSessionTests
     }
 
     [Fact]
-    public void Repeated_rolls_stay_inside_the_current_step()
+    public void Repeated_rolls_replace_only_the_current_linked_step()
     {
         using var temp = new TempDatabase();
         var (session, dice) = OpenScavenging(temp, 9);
@@ -86,11 +86,11 @@ public class RollSessionTests
         {
             dice.Value = value;
             session.RollCommand.Execute(null);
+            Assert.Equal($"Rolled {value}", Assert.Single(session.Current.Outcomes).Display);
         }
 
         Assert.Equal(2, session.Steps.Count);                                        // no new level per repeat
-        Assert.Equal(["Rolled 3", "Rolled 12", "Rolled 20"], session.Current.Outcomes.Select(o => o.Display).ToArray());
-        Assert.Equal(["Rusty nails", "D4 rations", "Silver coin"], session.Current.Outcomes.Select(o => o.Lines[0].Text).ToArray());
+        Assert.Equal("Silver coin", OnlyLine(session).Text);
         Assert.Single(session.Steps[0].Outcomes);                                    // parent unchanged
         Assert.Equal("Rolled 20", session.RollDisplay);                              // "latest" reflects the newest roll
     }
@@ -129,7 +129,7 @@ public class RollSessionTests
 
         Assert.False(first.ShowFollow);
         Assert.True(OnlyLine(session).ShowFollow);
-        Assert.Equal(2, session.Current.Outcomes.Count); // both rolls kept in the step
+        Assert.Single(session.Current.Outcomes);
     }
 
     [Fact]

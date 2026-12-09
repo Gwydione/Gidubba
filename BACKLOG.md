@@ -8,7 +8,7 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 
 - **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
 - **`master`:** 1.6.0 plus accepted, unreleased multi-column table import, editing workspace and sidebar improvements,
-  unsaved-work protection, gameplay layout Phase 1, and the FGU export private beta
+  unsaved-work protection, gameplay layout Phase 1, current-outcome gameplay Phase 2, and the FGU export private beta
   (`63b48ec`..`57f0439`, including opt-in visible d66).
   The version stays 1.6.0.
   See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
@@ -24,6 +24,10 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
   current outcome over Complete Result and Recent rolls after reserving space for the pinned controls. The owner
   accepted the tab order and the visibility of active options and warnings. Layout below the tested 1000×640 minimum
   can be constrained.
+- **Current-outcome gameplay Phase 2:** All six owner scenarios passed and independent review found no blocking
+  defects. Each step displays its latest accepted action and Recent rolls retains 50 entries. The owner accepted
+  shared-path coverage for partial batches and exhausted Unique rows at a Back step. Latest roll overlay mode
+  continues to show only the last result of a batch.
 
 ## Multi-column import (accepted, unreleased)
 
@@ -74,11 +78,10 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 
 ## Gameplay and editing follow-ups (PO review, 2026-12-09)
 
-These are items to revisit. The Phase 1 checkpoint authorizes no implementation here.
+These are items to revisit. The Phase 2 checkpoint authorizes no further implementation here.
 
-- **Current outcome and history.** Revisit the approved Phase 2 current-outcome model and increase Recent rolls to
-  50. Review current-result prominence and scrolling, including the minor initial-roll imperfection, and improve
-  Recent rolls navigation and readability.
+- **Current outcome and history.** Review current-result prominence and scrolling, including the minor initial-roll
+  imperfection, and improve Recent rolls navigation and readability.
 - **Result presentation.** Review compact result-set labels and results, typography and spacing. Revisit Complete
   Result sizing and duplication with the current outcome, and transient movement during rolling. The contextual
   presentation decisions in item 4 still apply.

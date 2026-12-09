@@ -66,7 +66,7 @@ public sealed record CompleteResultRollInput(int ActionNumber, string RollText, 
 /// <summary>A line of the previous step: its roll (index into that step's <see cref="CompleteResultStepInput.Rolls"/>) and result set.</summary>
 public readonly record struct CompleteResultLineRef(int RollIndex, int LineIndex);
 
-/// <summary>One step of the trail, with every roll made on it (oldest first).</summary>
+/// <summary>One step of the supplied trail. Rolls are in resolution order and normally belong to its latest action.</summary>
 public sealed record CompleteResultStepInput(string TableName, CompleteResultStepKind Kind, IReadOnlyList<CompleteResultRollInput> Rolls)
 {
     public bool IsManualSelection { get; init; }
@@ -178,7 +178,7 @@ public sealed record CompleteResult(IReadOnlyList<CompleteResultPiece> Pieces, C
 /// up to (not including) the next Return step.</item>
 /// <item>When a Return step has no result yet, the chain before it is still shown (<see cref="CompleteResult.IsPrevious"/>).</item>
 /// <item>Each step contributes its latest action only — every result of it, in order. Rolling a table again replaces that
-/// step's part in place; earlier rolls stay in the trail, never here.</item>
+/// step's part in place; earlier actions are omitted.</item>
 /// <item>Steps follow in trail order, which is resolution order: a linked table's results always come after the results of
 /// the action it was followed from.</item>
 /// <item>A linked step with no result ends the chain as <see cref="CompleteResult.Pending"/>.</item>

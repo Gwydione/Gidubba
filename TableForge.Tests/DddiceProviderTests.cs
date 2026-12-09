@@ -853,10 +853,11 @@ public class DiceSelectorViewTests
                 Assert.Equal(1, roller.PrepareCalls);
                 Assert.Equal(0, roller.ResetCalls);
 
-                roll.RollCommand.Execute(null);
+                window.Dispatcher.Invoke(() => roll.RollCommand.Execute(null));
                 Assert.Equal(["d6"], Assert.Single(roller.Requests));
                 roller.Settle(("d6", 5));
                 WaitFor(() => roll.RollTask.IsCompleted);
+                roll.RollTask.GetAwaiter().GetResult();
                 Assert.Equal("Rolled 5", roll.RollDisplay);
 
                 builtIn.IsChecked = true;

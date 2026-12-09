@@ -29,14 +29,16 @@ public class StopConsistencyTests
     }
 
     [Fact]
-    public void A_single_roll_that_settles_as_Stop_is_pressed_shows_nothing_and_keeps_the_modifier()
+    public void A_single_roll_that_settles_as_Stop_is_pressed_keeps_the_previous_outcome_and_modifier()
     {
-        var (session, history, _) = Open(Plain(1, "Plain"), stopOnThrow: 1);
+        var (session, history, _) = Open(Plain(1, "Plain"), stopOnThrow: 2);
+        session.RollCommand.Execute(null);
+        var previous = Assert.Single(session.Current.Outcomes);
         session.ModifierText = "2";
         session.RollCommand.Execute(null);
 
-        Assert.Empty(session.Results);
-        Assert.Empty(history);
+        Assert.Same(previous, Assert.Single(session.Current.Outcomes));
+        Assert.Single(history);
         Assert.Equal("The roll was cancelled.", session.Message);
         Assert.Equal("2", session.ModifierText);
         Assert.False(session.IsRolling);

@@ -485,7 +485,7 @@ public class InlineDiceSessionTests
     }
 
     [Fact]
-    public void Rerolling_the_parent_keeps_the_superseded_resolved_line_without_its_buttons()
+    public void Rerolling_the_parent_removes_the_superseded_resolved_line()
     {
         var dice = new FixedDice(1);
         var session = new RollViewModel(InlineFixtures.TableWithText("You gain +1d4 Armor"), dice);
@@ -498,12 +498,9 @@ public class InlineDiceSessionTests
         dice.Value = 2;
         session.RollCommand.Execute(null);
 
-        Assert.True(first.ShowResolved); // kept as history (1.6), never rolled again
-        Assert.True(first.HasResolved);
-        Assert.Equal("You gain +3 Armor", first.ResolvedText);
-        Assert.Equal("You gain +1d4 Armor", first.Text);
         Assert.False(first.ShowInlineActions);
-        var second = OnlyLine(session);
+        var second = Assert.Single(Assert.Single(session.Current.Outcomes).Lines);
+        Assert.NotSame(first, second);
         Assert.False(second.ShowResolved);
         Assert.Equal("You gain +1d4 Armor", second.ResolvedText);
     }
@@ -873,8 +870,8 @@ public class InlineDiceViewTests
             Assert.Contains(ui.Texts(), t => t.Text == "You gain +1d4 Armor" && t.FontSize == 26); // source unchanged
 
             ui.Dice.Value = 5;
-            ui.Click("Roll"); // a new parent result: the earlier one keeps its resolved line (1.6); the new one is unrolled
-            Assert.Equal(["Resolved: You gain +1 Armor"], ResolvedLines(ui));
+            ui.Click("Roll");
+            Assert.Empty(ResolvedLines(ui));
             Assert.True(ui.HasVisibleButton("Roll d4"));
         });
     }

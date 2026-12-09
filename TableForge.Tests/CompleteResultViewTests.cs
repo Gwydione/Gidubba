@@ -321,14 +321,16 @@ public class CompleteResultViewTests
             ui.Click("Stop");
             Assert.Equal(position, BoundsIn(button, ui.Window).Location);
 
-            // Build a long trail and fill Recent Rolls while all three panels are open.
-            for (var i = 0; i < 12; i++)
+            // Fill Recent Rolls while replacing this step's displayed outcome.
+            for (var i = 0; i < 50; i++)
             {
-                ui.One<TextBox>(t => t.Name == "ManualBox").Text = "12";
-                ui.Click("Resolve");
+                Session(ui).ManualRollText = "12";
+                Session(ui).ResolveManualCommand.Execute(null);
             }
+            ui.Layout();
 
-            Assert.Equal(10, ui.Main.RecentRolls.Count);
+            Assert.Equal(50, ui.Main.RecentRolls.Count);
+            Assert.Single(Session(ui).Current.Outcomes);
             var trail = Trail(ui);
             Assert.True(trail.VerticalOffset > 0);
             var viewport = (ScrollContentPresenter)trail.Template.FindName("PART_ScrollContentPresenter", trail);

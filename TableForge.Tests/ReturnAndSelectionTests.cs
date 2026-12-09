@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using TableForge.Data;
 using TableForge.Dice;
@@ -125,9 +126,18 @@ public class ReturnAndSelectionTests
         Assert.False(session.ShowReturnToOriginal);
         Assert.False(session.Steps[0].Outcomes[0].Lines[0].IsActive);       // the earlier link is spent, as after any move
 
-        session.RollCommand.Execute(null);                                  // rolling the original again goes on as usual
-        Assert.Equal(["A 1", "B 4", "A 1"], Shown(session));
+        session.ManualRollText = "not a roll";
+        session.ResolveManualCommand.Execute(null);
+        Assert.Equal(["A 1", "B 4"], Shown(session));
         Assert.Equal(3, session.Steps.Count);
+        Assert.NotEmpty(session.Message);
+
+        session.RollCommand.Execute(null);                                  // first accepted roll starts the new sequence
+        Assert.Equal(["A 1"], Shown(session));
+        Assert.Same(back, Assert.Single(session.Steps));
+        Assert.True(back.IsFirst);
+        Assert.False(back.IsReturn);
+        Assert.Equal(3, history.Count);
     }
 
     [Fact]
@@ -620,6 +630,31 @@ public class ReturnAndSelectionViewTests
 
             ui.Click("Edit table");
             Assert.Equal("Scavenging", ((ReviewViewModel)ui.Main.Current!).TableName);
+        });
+    }
+
+    [Fact]
+    public void A_successful_manual_resolution_after_Back_keeps_focus_in_the_entry_box()
+    {
+        Sta.Run(() =>
+        {
+            using var ui = new UiHarness(6, (db, c) => Fixtures.SeedScavenging(db, c.Id));
+            ui.SelectTable("Scavenging");
+            ui.Click("Roll");
+            ui.Click("Open Scavenged Items");
+            ui.Click("Roll");
+            ui.Click("← Back to Scavenging");
+
+            var session = Assert.IsType<RollViewModel>(ui.Main.Current);
+            var returned = session.Current;
+            var manual = ui.One<TextBox>(t => t.Name == "ManualBox");
+            manual.Text = "3";
+            manual.Focus();
+            ui.Press(manual, Key.Enter, until: () => session.RollDisplay == "Rolled 3");
+
+            Assert.Same(returned, Assert.Single(session.Steps));
+            Assert.True(Assert.Single(returned.Outcomes).Entered);
+            Assert.Same(manual, ui.Focused);
         });
     }
 

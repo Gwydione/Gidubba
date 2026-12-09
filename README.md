@@ -160,12 +160,13 @@ components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 2. Choose **Paste Table…**, paste the copied text, and choose **Interpret** (or **Ctrl+Enter**). Check the result on the
    Review screen — notes beside rows say where the parser was unsure — then **Save Table**.
 3. Choose a table to open it, then **Roll** (or type a number in **Enter a roll** and press **Enter**). The current table
-   heading and roll controls stay above the trail as it scrolls.
+   heading and roll controls stay above the trail as it scrolls. A successful roll or manual entry replaces the previous
+   outcome at that step. All result sets from the roll stay together.
 4. If a result links to another table, a button appears; following it never rolls automatically, unless you turn on
    [Auto-follow linked tables](#auto-follow-linked-tables). Once a roll leads on to other tables (or one Roll makes
    several results), the [Complete Result](#complete-result) panel below the roll controls puts them together.
 5. After following one or more links, **← Back to …** in the roll controls makes the table you started from current
-   again, as a new step at the bottom; every earlier result stays. It never happens by itself. The table list always
+   again. The previous sequence stays visible until a successful roll or manual entry starts a new sequence. The table list
    selects the table the Roll screen is on, so **Edit table** and **Delete table** act on that table (when the list's
    folder or search hides it, nothing is selected and they are unavailable until it is shown).
 
@@ -178,9 +179,10 @@ adds the rows. On the Review screen, **Ctrl+J** joins the selected row into the 
 result text **Ctrl+B**, **Ctrl+I** and **Ctrl+Space** make the selected words bold, italic or plain again.
 
 The table list fills the left side, under a heading that says what it shows: "All tables", a folder's tables, or "Search
-results" while you search. **Recent rolls (N)**, at the bottom of the main area, shows the last 10 rolls anywhere as
+results" while you search. **Recent rolls (N)**, at the bottom of the main area, shows the last 50 rolls across collections as
 read-only snapshots, with the time, any rerolls and the whole result. It starts collapsed; click its heading to open or
-close it. Clicking a roll reopens its table (a snapshot of a deleted table stays readable but cannot be opened). It is
+close it. Clicking a roll opens a fresh session for its table (a snapshot of a deleted table stays readable but cannot be opened).
+Opening a table from the sidebar also starts fresh, even when you reopen the same table. Recent rolls is
 hidden while you paste or review a table.
 
 ## Data folder details
@@ -268,18 +270,18 @@ rolls or resolves, and it does not appear in the table list or Recent rolls.
 
 When one roll leads to others (you follow a link, Auto-follow rolls down a chain, or one **Roll** makes several results),
 the **Complete Result** panel below the roll controls puts the results together in the order they were resolved,
-so the whole outcome reads in one place. Every individual roll stays below it, exactly as before.
+so the whole outcome reads in one place. The trail below keeps the latest action for each step of the sequence.
 
 - Each part is the result's own text, as written: inline dice you rolled show their value, dice not rolled stay as written.
   Gidubba never writes new text. A small caption above each part says which table and roll it came from, such as
   "Occupants · 11 (resolved as 10)" for a clamped roll or "Area Type · 14 (entered)" for a result you typed.
-- Rolling a linked table again replaces that table's part, in the same place; the earlier roll stays in the trail below.
+- Rolling a linked table again replaces that step's outcome in the panel and the trail. The other steps stay in place.
 - A linked table not rolled yet ends the panel with "→ Loot — not rolled yet" ("choose a result" for a Manual-selection
   table). Links the last result did not follow are noted under it.
 - An ordinary single roll shows no panel, since it would only repeat the result right below.
 - **Copy Complete Result** copies the result text only, one result per line, without captions or notes. A named result set
   reads "Name: text", and a "No entry covers N." message is copied with its table's name.
-- **← Back to …** keeps the previous Complete Result (headed "previous roll") until your next roll starts a new one.
+- **← Back to …** keeps the previous Complete Result (headed "previous roll") until your next successful roll starts a new one.
 - The panel's height is limited, and it scrolls on its own. Click its heading to close or open it; it stays as you left it
   while you are on that Roll screen. With its heading or **Copy Complete Result** focused, **Page Up** and **Page Down**
   scroll it, and **Home** and **End** go to its start and end.
@@ -581,14 +583,15 @@ Rows beyond the dice, which only PUM's overrides reach, have not been checked th
 
 Beside **Roll** is **Rolls:** (1 by default). Choose 2 to 10 and the button reads **Roll 3 Times**: one press makes that many
 independent rolls of the current table, one after another (with dddice each set of dice settles and its result appears before
-the next throw). Every result is kept and shown separately, headed **Roll 1**, **Roll 2**…, each with its own links and inline
-dice buttons; nothing is combined, counted or interpreted, and table text such as "roll 3 times" is never read as a count.
+the next throw). The results of that action stay together, headed **Roll 1**, **Roll 2**…, each with its own links and inline
+dice buttons. The first success of the next action replaces the whole group at that step. Text such as "roll 3 times"
+is never read as a count.
 
 - Each roll is a normal roll: the table's own modifier (`2d6+1`) and Clamp apply to every one, and each is its own entry in
   **Recent rolls**.
 - The **Modifier** box is used by the first roll that succeeds, then resets to 0 as usual; it is not added to every roll.
-- If a roll fails or is cancelled, the ones already made stay (and stay recorded); the rest are not rolled, and Gidubba says
-  where it stopped.
+- If the first roll fails or is cancelled, the previous outcome stays. If a later roll fails or is cancelled, the
+  successes from that action stay, and Gidubba says where it stopped.
 - A roll you type yourself is always one result. The choice goes back to 1 when you follow a link or open another table, and is
   not remembered after Gidubba closes. It is locked while dice are rolling.
 
@@ -665,9 +668,9 @@ at a second, more permissive dice grammar, only the same one a table's own dice 
 These rolls are auxiliary: they never appear in Recent Rolls, ignore the Modifier box (and leave it as it is), and never
 re-resolve the table or follow a linked result — a result that both contains dice text and links to another table offers
 both actions independently. A roll that fails or is cancelled leaves the previous resolved line unchanged. Only the
-current result can be rolled: once it is superseded (by rolling the table again or following a link) its buttons go, but
-its **Resolved:** line stays with the value it was rolled to (since 1.6.0), and the [Complete Result](#complete-result)
-uses that value. Opening another table clears them; nothing is saved.
+current step offers inline dice buttons. Following a link keeps the parent's **Resolved:** line and carries that value into
+[Complete Result](#complete-result). A successful reroll replaces that step's result and its inline dice. Opening a fresh
+table session clears the trail.
 
 ## Dice: Built-in or dddice
 

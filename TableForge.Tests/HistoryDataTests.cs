@@ -127,22 +127,22 @@ public class HistoryDataTests
     }
 
     [Fact]
-    public void History_lists_newest_first_and_keeps_only_the_latest_10()
+    public void History_lists_newest_first_and_keeps_only_the_latest_50()
     {
         using var temp = new TempDatabase();
         using var db = temp.Open();
         var table = db.SaveTable(Fixtures.ScavengedItems(db.CreateCollection("C").Id));
 
-        for (var i = 1; i <= 25; i++)
+        for (var i = 1; i <= 55; i++)
         {
             db.AddRollHistory(Snap(table.Id, "Scavenged Items", i));
             Assert.True(db.GetRollHistory(100).Count <= AppDatabase.RollHistoryLimit); // never above the limit, at any point
         }
 
         var history = db.GetRollHistory(100);
-        Assert.Equal(10, AppDatabase.RollHistoryLimit);
-        Assert.Equal(10, history.Count);
-        Assert.Equal(Enumerable.Range(16, 10).Reverse(), history.Select(h => h.RollValue));
+        Assert.Equal(50, AppDatabase.RollHistoryLimit);
+        Assert.Equal(50, history.Count);
+        Assert.Equal(Enumerable.Range(6, 50).Reverse(), history.Select(h => h.RollValue));
     }
 
     [Fact]

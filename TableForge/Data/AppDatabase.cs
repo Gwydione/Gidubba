@@ -709,8 +709,8 @@ public sealed class AppDatabase : IDisposable
 
     // ---- recent roll history ------------------------------------------------------------------
 
-    /// <summary>Recent Rolls keeps the newest ten rolls anywhere in TableForge (not per collection).</summary>
-    public const int RollHistoryLimit = 10;
+    /// <summary>Recent Rolls keeps the newest 50 rolls across collections.</summary>
+    public const int RollHistoryLimit = 50;
 
     /// <summary>
     /// Stores one roll snapshot and trims history to the newest <see cref="RollHistoryLimit"/> rolls.

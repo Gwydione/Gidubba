@@ -110,7 +110,7 @@ public class ImportViewTests
     }
 
     [Fact]
-    public void Repeated_rolls_beyond_the_window_keep_the_newest_result_and_roll_button_in_view()
+    public void Repeated_rolls_replace_the_visible_outcome_and_keep_Roll_pinned()
     {
         Sta.Run(() =>
         {
@@ -123,11 +123,10 @@ public class ImportViewTests
 
             for (var i = 0; i < 14; i++) ui.Click("Roll");
 
-            Assert.True(scroller.ExtentHeight > scroller.ViewportHeight, "the trail should be longer than the window for this test to mean anything");
-            Assert.True(scroller.VerticalOffset > 0);
             Assert.Equal(rollPosition, rollButton.TranslatePoint(new Point(), ui.Window));
-            Assert.True(IsInView(scroller, ui.Texts().Last(t => t.Text.StartsWith("Rolled"))), "the newest roll must be visible");
-            Assert.Equal(14, ((RollViewModel)ui.Main.Current!).Current.Outcomes.Count);   // nothing was collapsed
+            Assert.True(IsInView(scroller, ui.Texts().Single(t => t.Text.StartsWith("Rolled"))), "the newest roll must be visible");
+            Assert.Single(Assert.IsType<RollViewModel>(ui.Main.Current).Current.Outcomes);
+            Assert.Equal(14, ui.Db.GetRollHistory().Count);
         });
     }
 
@@ -141,14 +140,17 @@ public class ImportViewTests
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
             var rollButton = ui.One<Button>(b => b.Name == "RollButton");
             var rollPosition = rollButton.TranslatePoint(new Point(), ui.Window);
-            for (var i = 0; i < 10; i++) ui.Click("Roll");                   // ten rolls of "1x Scavenged Item" in the first step
+            var roll = Assert.IsType<RollViewModel>(ui.Main.Current);
+            roll.RollCount = 10;
+            ui.Layout();
+            ui.Click("Roll 10 Times");                                       // one action with ten results
             Assert.True(scroller.ExtentHeight > scroller.ViewportHeight);
 
-            ui.Click("Open Scavenged Items");                                // only the latest roll offers the link
+            roll.Results.Single().FollowCommand!.Execute(null);
+            ui.Layout();
 
-            var roll = (RollViewModel)ui.Main.Current!;
             Assert.Equal(2, roll.Steps.Count);
-            Assert.Equal(10, roll.Steps[0].Outcomes.Count);                  // earlier steps are left as they were
+            Assert.Equal(10, roll.Steps[0].Outcomes.Count);                  // the entire parent action is retained
             Assert.True(IsInView(scroller, ui.Texts().Single(t => t.Text == "Scavenged Items" && t.FontSize == 24)), "the new step's heading must be visible");
             Assert.Equal(rollPosition, rollButton.TranslatePoint(new Point(), ui.Window));
             Assert.Contains(ui.Texts(), t => t.Name == "CurrentTableHeading" && t.Text == "Scavenged Items");
@@ -158,19 +160,26 @@ public class ImportViewTests
     }
 
     [Fact]
-    public void Opening_another_table_starts_at_the_top_again()
+    public void Reopening_the_same_table_from_the_sidebar_starts_a_fresh_session_at_the_top()
     {
         Sta.Run(() =>
         {
             using var ui = new UiHarness(12, (db, c) => { Fixtures.SeedScavenging(db, c.Id); });
             ui.SelectTable("Scavenged Items");
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
-            for (var i = 0; i < 14; i++) ui.Click("Roll");
+            var before = Assert.IsType<RollViewModel>(ui.Main.Current);
+            before.RollCount = 10;
+            ui.Layout();
+            ui.Click("Roll 10 Times");
             Assert.True(scroller.VerticalOffset > 0);
 
-            ui.SelectTable("Scavenging");
+            ui.SelectTable("Scavenged Items");
 
             Assert.Equal(0, scroller.VerticalOffset);
+            var reopened = Assert.IsType<RollViewModel>(ui.Main.Current);
+            Assert.NotSame(before, reopened);
+            Assert.Empty(reopened.Current.Outcomes);
+            Assert.Equal(10, ui.Db.GetRollHistory().Count);
         });
     }
 }

@@ -338,12 +338,14 @@ public class UniqueLinkedAndManualTests
         w.MarkUsed("Goblin");
 
         Enter(session, "5");
+        Assert.Equal([["Rats"]], Shown(session));
         Enter(session, "8");
-        Assert.Equal([["Rats"], ["No entry covers 8."]], Shown(session));
+        Assert.Equal([["No entry covers 8."]], Shown(session));
         Assert.Equal(["Goblin"], w.Used());
 
         Enter(session, "2");
         Assert.Equal(UniqueResults.AlreadyUsedMessage, session.Message);
+        Assert.Equal([["No entry covers 8."]], Shown(session));
     }
 
     [Fact]
@@ -434,7 +436,7 @@ public class UniqueLinkedAndManualTests
         Enter(session, "5");
         Enter(session, "5");
 
-        Assert.Equal([["High"], ["High"]], Shown(session));
+        Assert.Equal([["High"]], Shown(session));
         Assert.Equal("", session.Message);
     }
 

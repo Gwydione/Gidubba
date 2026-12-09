@@ -107,17 +107,17 @@ public class TableDescriptionViewTests
 
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
             var roll = ui.One<Button>(b => b.Name == "RollButton");
-            bool RollInView()
+            bool RollIsPinnedAboveTrail()
             {
                 var y = roll.TranslatePoint(new Point(0, 0), scroller).Y;
-                return y >= 0 && y + roll.ActualHeight <= scroller.ViewportHeight;
+                return roll.IsVisible && y + roll.ActualHeight <= 0;
             }
 
             Assert.Equal(longest, Assert.Single(Descriptions(ui), t => t.IsVisible).Text);
-            Assert.True(RollInView());
+            Assert.True(RollIsPinnedAboveTrail());
             ui.Click("Roll");
             ui.Click("Roll");
-            Assert.True(RollInView());                                                                  // the usual scroll-to-latest still keeps Roll in sight
+            Assert.True(RollIsPinnedAboveTrail()); // the trail scrolls independently of the pinned controls
         });
     }
 

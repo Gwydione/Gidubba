@@ -47,8 +47,9 @@ public class SituationalModifierViewTests
             Assert.Equal("0", box.Text);
 
             ui.Click("Roll");                                               // an ordinary roll again: no breakdown line
-            Assert.Equal(["Rolled 14", "Rolled 11"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
-            Assert.Single(ui.Texts(), t => t.Text.EndsWith("situational"));
+            Assert.Equal("Rolled 11", Assert.Single(ui.Texts(), t => t.Text.StartsWith("Rolled")).Text);
+            Assert.DoesNotContain(ui.Texts(), t => t.Text.EndsWith("situational"));
+            Assert.Equal(["11", "14 (+3)"], ui.Main.RecentRolls.Select(r => r.RollDisplay));
         });
     }
 

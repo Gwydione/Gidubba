@@ -243,11 +243,11 @@ public class LinkedViewTests
             Assert.Equal(["1x Scavenged Item", "D4 rations"], ui.Texts().Where(t => t.FontSize == 26).Select(t => t.Text).ToArray());
             Assert.Equal(["Scavenging", "Scavenged Items"], ui.Texts().Where(t => t.FontSize == 24).Select(t => t.Text).ToArray());
 
-            // Rolling the child again stays grouped under it rather than adding a level.
+            // Rolling the child again replaces its outcome without adding a level.
             ui.Dice.Value = 20;
             ui.Click("Roll");
             Assert.Equal(2, ((RollViewModel)ui.Main.Current!).Steps.Count);
-            Assert.Equal(["Rolled 6", "Rolled 12", "Rolled 20"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
+            Assert.Equal(["Rolled 6", "Rolled 20"], ui.Texts().Where(t => t.Text.StartsWith("Rolled")).Select(t => t.Text).ToArray());
         });
     }
 

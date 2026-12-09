@@ -336,13 +336,15 @@ public class LayoutViewTests
                 ui.SelectTable(name);
                 ui.Click("Roll");
             }
-            for (var i = 0; i < 7; i++) ui.Click("Roll"); // ten recent rolls in all
+            var session = Assert.IsType<RollViewModel>(ui.Main.Current);
+            for (var i = 0; i < 45; i++) session.RollCommand.Execute(null);
+            ui.Layout();
 
             var scroller = ui.One<ScrollViewer>(s => s.Name == "LeftScroll");
             scroller.ScrollToTop();                                     // selecting a list row can scroll the sidebar
             ui.Layout();
             Assert.Equal(5, ui.Main.RecentTables.Count);                              // still tracked, no longer listed
-            Assert.Equal(10, ui.Main.RecentRolls.Count);
+            Assert.Equal(50, ui.Main.RecentRolls.Count);
             Assert.DoesNotContain(ui.All<Button>(), b => scroller.IsAncestorOf(b) && b.DataContext is RecentRollViewModel or TableSummary);
             Assert.True(InView(scroller, ui.One<Button>(b => b.Name == "PasteTableButton")));
             Assert.True(InView(scroller, ui.One<Button>(b => b.Name == "ManageCollectionButton")));
@@ -433,15 +435,15 @@ public class LayoutViewTests
         {
             using var ui = Busy(width, height);
             ui.SelectTable("Scavenging");
-            for (var i = 0; i < 12; i++) ui.Click("Roll");
+            ui.Click("Roll");
             ui.Click("Open Scavenged Items");
             ui.Dice.Value = 12;
             ui.Click("Roll");
 
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
             var roll = ui.One<Button>(b => b.IsVisible && b.Content as string == "Roll");
-            Assert.True(InView(scroller, roll), $"Roll must be reachable at {width}x{height}");
-            Assert.True(scroller.ExtentHeight >= scroller.ViewportHeight);
+            Assert.True(BoundsIn(roll, ui.Window).Bottom <= BoundsIn(scroller, ui.Window).Top, $"Roll must stay pinned at {width}x{height}");
+            Assert.True(InView(scroller, ui.Texts().Single(t => t.Text == "Rolled 12")));
             Assert.True(scroller.ExtentWidth <= scroller.ViewportWidth + 1, "no horizontal scrolling in the trail");
 
             // A long result wraps within the width instead of running off the edge.

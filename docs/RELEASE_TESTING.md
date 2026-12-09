@@ -237,8 +237,10 @@ Use a table whose result links to a second table, which links to a third (Built-
 - [ ] Roll the first table and **Open** its link: a **Complete Result** panel appears below the controls with the first result,
       a small caption ("Table · roll") and "→ <second table> — not rolled yet". Roll: the pending line is replaced by the
       second result. Open and roll the third: three parts, in order. The trail below is unchanged.
-- [ ] Roll the third table again: its part changes in place; the earlier roll is still in the trail.
+- [ ] Roll the third table again: both the panel and trail replace its outcome. The first two steps are still in order,
+      and Recent rolls retains the earlier roll.
 - [ ] **Roll 3 Times** on one table: the panel shows the three results, captioned "roll 1", "roll 2", "roll 3".
+      A successful manual entry on that table replaces the batch and keeps every result set together.
 - [ ] A result with inline dice (`gain 1d4 Armor`): **Roll d4**, then follow its link: the trail keeps "Resolved: …" (no
       button any more) and the panel shows the rolled value. An expression never rolled stays as written.
 - [ ] **Copy Complete Result**, paste into Notepad: the result text only, one per line, no captions or "→" notes. "Complete
@@ -246,17 +248,19 @@ Use a table whose result links to a second table, which links to a third (Built-
 - [ ] With **Auto-follow linked tables** on, Roll the first table: the panel fills in as each table is rolled. With
       **dddice**, each part appears only when its dice settle; **Stop** mid-chain leaves "not rolled (auto-follow stopped)".
 - [ ] Auto-follow to a Manual-selection table: "choose a result"; enter one: the chain carries on and the caption says "(entered)".
-- [ ] **← Back to …**: the panel heading says "previous roll" and keeps the chain; the next roll starts a new one.
+- [ ] **← Back to …**: the panel heading says "previous roll". An invalid entry or a failed or stopped first roll
+      leaves that sequence in place. The next successful result starts a new sequence.
 - [ ] Click the panel heading: it closes to one line and the trail moves up; it stays closed for the next roll; opening
       another table starts it open again. With the heading focused, **Page Up** / **Page Down** / **Home** / **End**
       scroll a long panel; **Tab** goes from the heading to **Copy Complete Result**, then on to the trail.
 - [ ] At 1180×870 and 1000×640 with dddice, an expanded Complete Result and a full Recent rolls list, roll repeatedly.
       The heading and **Roll** stay pinned, the latest roll heading is visible, Complete Result scrolls, and Recent
       rolls yields space. At 1180×870 the latest result text is visible as well.
-- [ ] While Complete Result is expanded, open another table: the new trail starts at the top and the panel appears
+- [ ] While Complete Result is expanded, open a table from the sidebar, including reopening the same table: the new
+      trail starts at the top and the panel appears
       expanded when it next has results to combine. Edit the current table, then cancel: gameplay and the previous
       Recent rolls expansion state return.
-- [ ] Recent rolls lists each roll separately as before, and with **Overlay shows: Latest roll** (the default) the
+- [ ] Recent rolls retains the last 50 accepted rolls and lists each separately. With **Overlay shows: Latest roll** (the default) the
       Streaming Overlay shows only the latest roll's result.
 
 ## dddice

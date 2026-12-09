@@ -134,7 +134,7 @@ public class FailurePathTests
         roll.ResolveManualCommand.Execute(null);
 
         Assert.Equal("1x Scavenged Item", Assert.Single(roll.Results).Text);   // the second roll worked too
-        Assert.Equal(2, roll.Current.Outcomes.Count);
+        Assert.Single(roll.Current.Outcomes);
         Assert.Contains("Could not record the roll", main.Status);
         Assert.Empty(db.GetRollHistory());
     }

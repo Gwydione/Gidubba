@@ -134,18 +134,21 @@ public class MultiRollTests
     }
 
     [Fact]
-    public void If_the_first_roll_fails_nothing_is_made_and_the_modifier_waits()
+    public void If_the_first_roll_fails_the_previous_result_stays_and_the_modifier_waits()
     {
         var (session, dice, history) = Open(D20(), 7, 11, 4);
-        dice.FailOnCall = 1;
+        session.RollCommand.Execute(null);
+        var previous = Assert.Single(session.LatestRolls);
+        dice.FailOnCall = 2;
         session.ModifierText = "+2";
         session.RollCount = 3;
 
         session.RollCommand.Execute(null);
 
-        Assert.Empty(session.LatestRolls);
-        Assert.Empty(history);
-        Assert.Single(dice.Requested);                                                    // stopped; no retry, no further rolls
+        Assert.Same(previous, Assert.Single(session.LatestRolls));
+        Assert.Same(previous, Assert.Single(session.Current.Outcomes));
+        Assert.Single(history);
+        Assert.Equal(2, dice.Requested.Count);                                            // stopped; no retry, no further rolls
         Assert.Equal("+2", session.ModifierText);
         Assert.Equal("dddice is temporarily unavailable. Try again shortly. None of the 3 rolls was made.", session.Message);
         Assert.False(session.IsRolling);
@@ -154,22 +157,43 @@ public class MultiRollTests
     [Fact]
     public void A_failure_part_way_keeps_the_finished_results_and_stops()
     {
-        var (session, dice, history) = Open(D20(), 7, 11, 4, 2, 9);
-        dice.FailOnCall = 3;
+        var (session, dice, history) = Open(D20(), 4, 7, 11, 2, 9);
+        session.RollCommand.Execute(null);
+        dice.FailOnCall = 4;
         session.RollCount = 5;
 
         session.RollCommand.Execute(null);
 
         Assert.Equal(["Roll 1", "Roll 2"], session.LatestRolls.Select(o => o.BatchLabel).ToArray());
         Assert.Equal(["Abandoned chapel", "Watchtower"], Texts(session));
-        Assert.Equal([7, 11], history.Select(h => h.RollValue).ToArray());               // recorded, and nothing made up for 3-5
-        Assert.Equal(3, dice.Requested.Count);
+        Assert.Equal(session.LatestRolls.ToArray(), session.Current.Outcomes.ToArray());
+        Assert.Equal([4, 7, 11], history.Select(h => h.RollValue).ToArray());            // previous roll plus both successes
+        Assert.Equal(4, dice.Requested.Count);
         Assert.Equal("dddice is temporarily unavailable. Try again shortly. Stopped at roll 3 of 5: rolls 1–2 are shown; the rest were not rolled.", session.Message);
 
         dice.FailOnCall = 0;
         session.RollCount = 1;
         session.RollCommand.Execute(null);                                                 // a later roll clears the message as always
         Assert.Equal("", session.Message);
+        Assert.Single(session.Current.Outcomes);
+    }
+
+    [Fact]
+    public void A_new_manual_result_replaces_a_batch_but_keeps_all_its_result_sets_together()
+    {
+        var (session, _, history) = Open(Fixtures.RoomFeatures(1), 68, 12);
+        session.RollCount = 2;
+        session.RollCommand.Execute(null);
+        Assert.Equal(2, session.Current.Outcomes.Count);
+        Assert.All(session.Current.Outcomes, outcome => Assert.Equal(3, outcome.Lines.Count));
+
+        session.ManualRollText = "33";
+        session.ResolveManualCommand.Execute(null);
+
+        var current = Assert.Single(session.Current.Outcomes);
+        Assert.True(current.Entered);
+        Assert.Equal(3, current.Lines.Count);
+        Assert.Equal([68, 12, 33], history.Select(h => h.RollValue));
     }
 
     [Fact]
@@ -465,8 +489,8 @@ public class MultiRollViewTests
             ui.Click("Roll 3 Times");
 
             Assert.Equal(["Roll 1", "Roll 2", "Roll 3"], ui.Texts().Where(t => t.Name == "BatchLabelText").Select(t => t.Text).ToArray());
-            Assert.Equal(4, ui.Texts().Count(t => t.Text == "Rolled 7"));                         // the earlier single roll, then three
-            Assert.Equal(4, ui.Texts().Count(t => t.Text == "Abandoned chapel" && t.FontSize == 26));
+            Assert.Equal(3, ui.Texts().Count(t => t.Text == "Rolled 7"));
+            Assert.Equal(3, ui.Texts().Count(t => t.Text == "Abandoned chapel" && t.FontSize == 26));
             Assert.Equal(4, ui.Db.GetRollHistory().Count);
             Assert.Equal(3, box.SelectedItem);
         });
