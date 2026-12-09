@@ -193,9 +193,10 @@ public class TableOptionsIndicatorViewTests
         return ui;
     }
 
-    private static TextBlock Text(UiHarness ui, string name) => ui.Texts().Single(t => t.Name == name);
+    private static TextBlock Text(UiHarness ui, string name) => ui.One<TextBlock>(t => t.Name == name);
 
-    private static (string, string) Shown(UiHarness ui) => (Text(ui, "ClampStatusText").Text, Text(ui, "ManualSelectionStatusText").Text);
+    private static string[] Shown(UiHarness ui) => ui.Texts()
+        .Where(t => t.Name is "ClampStatusText" or "ManualSelectionStatusText").Select(t => t.Text).ToArray();
 
     [Theory]
     [InlineData(1000, 640)]
@@ -206,7 +207,7 @@ public class TableOptionsIndicatorViewTests
         {
             using var ui = Open(width, height);
             ui.SelectTable("Area");
-            Assert.Equal(("Clamp: On", "Manual selection: Off"), Shown(ui));
+            Assert.Equal(["Clamp: On"], Shown(ui));
 
             var bar = ui.One<WrapPanel>(p => p.Name == "TableOptionsBar");
             var controls = ui.One<StackPanel>(p => p.Name == "RollControls");
@@ -217,14 +218,10 @@ public class TableOptionsIndicatorViewTests
             var viewport = BoundsIn(ui.One<ScrollViewer>(s => s.Name == "TrailScroller"), ui.Window);
             Assert.True(line.Right <= viewport.Right, $"the line fits the Roll screen: {line} vs {viewport}");
 
-            foreach (var name in new[] { "ClampStatusText", "ManualSelectionStatusText" })
-            {
-                var text = Text(ui, name);
-                Assert.True(text.IsVisible);
-                Assert.Equal(Color.FromRgb(0x66, 0x66, 0x66), ((SolidColorBrush)text.Foreground).Color);
-                Assert.Equal(Hint, AutomationProperties.GetHelpText(text));
-                Assert.InRange(BoundsIn(text, ui.Window).Height, 1, 24);           // one plain line each, no larger type
-            }
+            var text = Text(ui, "ClampStatusText");
+            Assert.Equal(Color.FromRgb(0x66, 0x66, 0x66), ((SolidColorBrush)text.Foreground).Color);
+            Assert.Equal(Hint, AutomationProperties.GetHelpText(text));
+            Assert.InRange(BoundsIn(text, ui.Window).Height, 1, 24);
             Assert.Equal(Hint, bar.ToolTip);
             Assert.All(bar.Children.Cast<UIElement>(), e => Assert.IsType<TextBlock>(e));  // read-only: text, nothing to click or type
         });
@@ -238,6 +235,8 @@ public class TableOptionsIndicatorViewTests
             using var ui = Open();
             ui.SelectTable("Area");
             var bar = ui.One<WrapPanel>(p => p.Name == "TableOptionsBar");
+            ui.Click("Roll");
+            ui.Click("Open Hexes");
             var one = Text(ui, "ClampStatusText");
 
             bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -259,16 +258,17 @@ public class TableOptionsIndicatorViewTests
             ui.SelectTable("Area");
             ui.Click("Roll");                                                     // 6 → "Hexes ahead"
             ui.Click("Open Hexes");
-            Assert.Equal(("Clamp: Not available", "Manual selection: On"), Shown(ui));
+            Assert.Equal(["Clamp: Not available", "Manual selection: On"], Shown(ui));
             Assert.Equal($"{Hint}\n{TableClamp.D66Message}", ui.One<WrapPanel>(p => p.Name == "TableOptionsBar").ToolTip);
             Assert.Equal($"{Hint}\n{TableClamp.D66Message}", AutomationProperties.GetHelpText(Text(ui, "ClampStatusText")));
 
             ui.Click("← Back to Area");
-            Assert.Equal(("Clamp: On", "Manual selection: Off"), Shown(ui));
+            Assert.Equal(["Clamp: On"], Shown(ui));
             Assert.Equal(Hint, ui.One<WrapPanel>(p => p.Name == "TableOptionsBar").ToolTip);
 
             ui.SelectTable("Plain");
-            Assert.Equal(("Clamp: Off", "Manual selection: Off"), Shown(ui));
+            Assert.Empty(Shown(ui));
+            Assert.False(ui.One<WrapPanel>(p => p.Name == "TableOptionsBar").IsVisible);
         });
     }
 
@@ -279,7 +279,8 @@ public class TableOptionsIndicatorViewTests
         {
             using var ui = Open();
             ui.SelectTable("Plain");
-            Assert.Equal(("Clamp: Off", "Manual selection: Off"), Shown(ui));
+            Assert.Empty(Shown(ui));
+            Assert.False(ui.One<WrapPanel>(p => p.Name == "TableOptionsBar").IsVisible);
 
             ui.Click("Edit table");
             ui.One<CheckBox>(c => c.Name == "ClampBox").IsChecked = true;
@@ -288,7 +289,7 @@ public class TableOptionsIndicatorViewTests
             ui.Click("Save Table");
 
             ui.SelectTable("Plain");
-            Assert.Equal(("Clamp: On", "Manual selection: On"), Shown(ui));
+            Assert.Equal(["Clamp: On", "Manual selection: On"], Shown(ui));
         });
     }
 }

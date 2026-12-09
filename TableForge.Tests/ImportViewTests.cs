@@ -118,12 +118,14 @@ public class ImportViewTests
             ui.SelectTable("Scavenged Items");
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
             Assert.Equal(0, scroller.VerticalOffset);
+            var rollButton = ui.One<Button>(b => b.Name == "RollButton");
+            var rollPosition = rollButton.TranslatePoint(new Point(), ui.Window);
 
             for (var i = 0; i < 14; i++) ui.Click("Roll");
 
             Assert.True(scroller.ExtentHeight > scroller.ViewportHeight, "the trail should be longer than the window for this test to mean anything");
             Assert.True(scroller.VerticalOffset > 0);
-            Assert.True(IsInView(scroller, ui.One<Button>(b => b.IsVisible && b.Content as string == "Roll")), "the Roll button must stay reachable");
+            Assert.Equal(rollPosition, rollButton.TranslatePoint(new Point(), ui.Window));
             Assert.True(IsInView(scroller, ui.Texts().Last(t => t.Text.StartsWith("Rolled"))), "the newest roll must be visible");
             Assert.Equal(14, ((RollViewModel)ui.Main.Current!).Current.Outcomes.Count);   // nothing was collapsed
         });
@@ -137,6 +139,8 @@ public class ImportViewTests
             using var ui = new UiHarness(6, (db, c) => Fixtures.SeedScavenging(db, c.Id));
             ui.SelectTable("Scavenging");
             var scroller = ui.One<ScrollViewer>(s => s.Name == "TrailScroller");
+            var rollButton = ui.One<Button>(b => b.Name == "RollButton");
+            var rollPosition = rollButton.TranslatePoint(new Point(), ui.Window);
             for (var i = 0; i < 10; i++) ui.Click("Roll");                   // ten rolls of "1x Scavenged Item" in the first step
             Assert.True(scroller.ExtentHeight > scroller.ViewportHeight);
 
@@ -146,7 +150,9 @@ public class ImportViewTests
             Assert.Equal(2, roll.Steps.Count);
             Assert.Equal(10, roll.Steps[0].Outcomes.Count);                  // earlier steps are left as they were
             Assert.True(IsInView(scroller, ui.Texts().Single(t => t.Text == "Scavenged Items" && t.FontSize == 24)), "the new step's heading must be visible");
-            Assert.True(IsInView(scroller, ui.One<Button>(b => b.IsVisible && b.Content as string == "Roll")));
+            Assert.Equal(rollPosition, rollButton.TranslatePoint(new Point(), ui.Window));
+            Assert.Contains(ui.Texts(), t => t.Name == "CurrentTableHeading" && t.Text == "Scavenged Items");
+            Assert.Contains(ui.Texts(), t => t.Name == "CurrentDiceInfo" && t.Text == roll.DiceInfo);
             Assert.Equal(10, ui.Dice.Calls);                                 // following did not roll
         });
     }

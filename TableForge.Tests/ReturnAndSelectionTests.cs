@@ -687,7 +687,7 @@ public class ReturnAndSelectionViewTests
             var bar = ui.One<WrapPanel>(p => p.Name == "UsedResultsBar");
             var controls = ui.One<StackPanel>(p => p.Name == "RollControls");
             Assert.True(bar.IsVisible);
-            Assert.Same(controls, VisualTreeHelper.GetParent(bar));
+            Assert.True(controls.IsAncestorOf(bar));
             Assert.True(BoundsIn(bar, ui.Window).Top > BoundsIn(ui.One<Button>(b => b.Name == "RollButton"), ui.Window).Bottom);
             Assert.Contains(ui.Texts(), t => t.Text == "Unique results: 1 of 4 used");
             Assert.True(ui.One<Button>(b => b.Name == "ResetUsedResultsButton").IsEnabled);

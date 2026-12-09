@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using TableForge.Data;
+using TableForge.Dice;
 using TableForge.Domain;
 using TableForge.ViewModels;
 using TableForge.Views;
@@ -51,7 +52,7 @@ public class CompleteResultViewTests
     // ---- an ordinary roll is unchanged ----------------------------------------------------------------------------------
 
     [Fact]
-    public void An_ordinary_roll_shows_no_panel_and_the_trail_starts_at_the_top_of_the_screen_as_before()
+    public void An_ordinary_roll_shows_no_panel_and_the_trail_starts_below_the_pinned_controls()
     {
         Sta.Run(() =>
         {
@@ -62,7 +63,8 @@ public class CompleteResultViewTests
             Assert.Equal(Visibility.Collapsed, Panel(ui).Visibility);
             Assert.Equal(0, Panel(ui).ActualHeight);
             var view = ui.One<RollView>(_ => true);
-            Assert.Equal(0, BoundsIn(Trail(ui), view).Top, 1);
+            var controls = ui.One<StackPanel>(s => s.Name == "RollControls");
+            Assert.True(BoundsIn(Trail(ui), view).Top >= BoundsIn(controls, view).Bottom);
             Assert.False(ui.HasVisibleButton("Copy Complete Result"));
         });
     }
@@ -240,25 +242,120 @@ public class CompleteResultViewTests
             var view = ui.One<RollView>(_ => true);
             var body = Body(ui);
             Assert.Equal(6, Shown(ui, "CompleteResultLineText").Length);
-            Assert.True(body.ActualHeight <= Math.Min(RollView.CompleteResultMaxBody, view.ActualHeight * RollView.CompleteResultShare) + 1
-                        || body.ActualHeight <= RollView.CompleteResultMinBody + 1,
+            Assert.True(body.ActualHeight <= Math.Min(RollView.CompleteResultMaxBody, view.ActualHeight * RollView.CompleteResultShare) + 1,
                 $"the body is {body.ActualHeight:0} px of a {view.ActualHeight:0} px screen");
             Assert.True(body.ExtentHeight > body.ViewportHeight, "six long results overflow the panel, which scrolls on its own");
             Assert.Equal(Visibility.Visible, body.ComputedVerticalScrollBarVisibility);
             Assert.Equal(body.ScrollableHeight, body.VerticalOffset, 1); // the newest part is in view
 
-            // The Roll controls: whole, inside the trail's view, and (with Recent Rolls open) above it.
             var trail = Trail(ui);
-            var controls = ui.One<StackPanel>(s => s.Name == "RollControls");
-            Assert.True(trail.ViewportHeight >= controls.ActualHeight, $"the trail shows {trail.ViewportHeight:0} px; the controls need {controls.ActualHeight:0}");
+            Assert.True(trail.ViewportHeight >= RollView.TrailReserve - 1, $"the trail shows {trail.ViewportHeight:0} px");
             var viewport = BoundsIn(trail, ui.Window);
             var roll = BoundsIn(ui.One<Button>(b => b.Name == "RollButton"), ui.Window);
-            Assert.True(roll.Top >= viewport.Top - 1 && roll.Bottom <= viewport.Bottom + 1, $"Roll ({roll}) must be inside the trail's view ({viewport})");
+            Assert.True(roll.Bottom <= BoundsIn(Panel(ui), ui.Window).Top && roll.Bottom <= viewport.Top);
             if (recentRolls)
                 Assert.True(roll.Bottom <= BoundsIn(ui.One<Expander>(e => e.Name == "RecentRollsPanel"), ui.Window).Top);
 
             // Every link note, pending line and caption wraps: nothing scrolls sideways.
             Assert.True(body.ExtentWidth <= body.ViewportWidth + 1);
+        });
+    }
+
+    [Theory]
+    [InlineData(1000, 640)]
+    [InlineData(1180, 870)]
+    public void Current_outcome_keeps_priority_with_dddice_Complete_Result_and_Recent_Rolls(int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            var roller = new FakeDddiceRoller();
+            var providers = new DiceProviderViewModel(new FixedDice(6), new DddiceDiceProvider(roller));
+            using var ui = new UiHarness(6, (db, c) =>
+            {
+                var (items, _) = Fixtures.SeedScavenging(db, c.Id);
+                items.ResultSets[0].Entries[0].IsUnique = true;
+                items.ClampResultsToRange = true;
+                db.SaveTable(items);
+            }, diceProvider: providers);
+            ui.Window.Width = width;
+            ui.Window.Height = height;
+            ui.Main.IsRecentRollsExpanded = true;
+            providers.Select(DiceProviderKind.Dddice);
+            ui.Layout();
+            ui.SelectTable("Scavenging");
+
+            var button = ui.One<Button>(b => b.Name == "RollButton");
+            var position = BoundsIn(button, ui.Window).Location;
+            var countBox = ui.One<ComboBox>(b => b.Name == "RollCountBox");
+            countBox.SelectedItem = 10;
+            ui.Layout();
+            Assert.Equal("Roll 10 Times", button.Content);
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+            countBox.SelectedItem = 1;
+            ui.Layout();
+            ui.Click("Roll");
+            Assert.True(roller.IsRollPending);
+            Assert.True(ui.HasVisibleButton("Stop"));
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+            roller.Settle(FakeDddiceRoller.Twod6(3, 3));
+            Assert.True(SpinWait.SpinUntil(() => { ui.Layout(); return !Session(ui).IsRolling; }, TimeSpan.FromSeconds(5)));
+            ui.Click("Open Scavenged Items");
+
+            Assert.Equal(190, ui.One<Border>(b => b.Name == "DiceHost").ActualHeight);
+            Assert.True(Panel(ui).IsVisible);
+            Assert.True(Body(ui).ViewportHeight > 0);
+            Assert.True(ui.One<WrapPanel>(p => p.Name == "UsedResultsBar").IsVisible);
+            Assert.True(ui.One<ScrollViewer>(s => s.Name == "RecentRollsScroller").ViewportHeight > 0);
+            Assert.True(Trail(ui).ViewportHeight >= 31, $"Trail: {Trail(ui).ViewportHeight:0} px");
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+            var toggle = (IExpandCollapseProvider)new ExpanderAutomationPeer(Expander(ui)).GetPattern(PatternInterface.ExpandCollapse);
+            toggle.Collapse();
+            ui.Layout();
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+            toggle.Expand();
+            ui.Layout();
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+            ui.Click("Roll");
+            Assert.True(roller.IsRollPending);
+            Assert.True(Body(ui).ViewportHeight >= 24, $"Complete Result body during rolling: {Body(ui).ViewportHeight:0} px");
+            ui.Click("Stop");
+            Assert.Equal(position, BoundsIn(button, ui.Window).Location);
+
+            // Build a long trail and fill Recent Rolls while all three panels are open.
+            for (var i = 0; i < 12; i++)
+            {
+                ui.One<TextBox>(t => t.Name == "ManualBox").Text = "12";
+                ui.Click("Resolve");
+            }
+
+            Assert.Equal(10, ui.Main.RecentRolls.Count);
+            var trail = Trail(ui);
+            Assert.True(trail.VerticalOffset > 0);
+            var viewport = (ScrollContentPresenter)trail.Template.FindName("PART_ScrollContentPresenter", trail);
+            var heading = ui.Texts().Last(t => t.Text == "Rolled 12");
+            var bounds = BoundsIn(heading, viewport);
+            Assert.True(bounds.Top >= 0 && bounds.Bottom <= trail.ViewportHeight + 1,
+                $"Latest heading {bounds} lies outside the {trail.ViewportHeight:0} px viewport");
+            var recent = ui.One<ScrollViewer>(s => s.Name == "RecentRollsScroller");
+            Assert.True(recent.ExtentHeight > recent.ViewportHeight);
+            if (height == 870)
+            {
+                var outcome = ui.Texts().Last(t => t.Text == "D4 rations" && t.FontSize == 26);
+                var outcomeBounds = BoundsIn(outcome, viewport);
+                Assert.True(outcomeBounds.Top >= 0 && outcomeBounds.Bottom <= trail.ViewportHeight + 1,
+                    $"Latest outcome {outcomeBounds} lies outside the {trail.ViewportHeight:0} px viewport");
+                var expandedHistoryHeight = recent.ViewportHeight;
+                toggle.Collapse();
+                ui.Layout();
+                Assert.True(recent.ViewportHeight > expandedHistoryHeight, "history can use space released by Complete Result");
+                toggle.Expand();
+                ui.Layout();
+            }
+            Assert.True(Body(ui).ViewportHeight >= 36, $"Complete Result body: {Body(ui).ViewportHeight:0} px");
+            ui.Click("Roll");
+            Assert.True(roller.IsRollPending);
+            Assert.True(Body(ui).ViewportHeight > 0, "Complete Result must keep a body with a full Recent Rolls list");
+            ui.Click("Stop");
         });
     }
 
@@ -274,12 +371,50 @@ public class CompleteResultViewTests
             ui.SelectTable("Step 1");
             ui.Click("Roll");
             Assert.True(Body(ui).VerticalOffset > 0);
+            Assert.True(Expander(ui).IsExpanded);
 
             ui.SelectTable("Step 2");
+            Assert.Equal("Step 2", Session(ui).Title);
+            Assert.False(Panel(ui).IsVisible);
+            Assert.True(Expander(ui).IsExpanded);
+            Assert.Equal(0, Trail(ui).VerticalOffset);
+            Assert.Equal(0, Body(ui).VerticalOffset);
             ui.Click("Roll");
             ui.Layout();
             Assert.Equal(5, Shown(ui, "CompleteResultLineText").Length);
             Assert.Equal(Body(ui).ScrollableHeight, Body(ui).VerticalOffset, 1); // a fresh chain, newest part in view
+        });
+    }
+
+    [Fact]
+    public void Returning_from_Edit_restores_the_gameplay_layout_and_Recent_Rolls_expansion()
+    {
+        Sta.Run(() =>
+        {
+            using var ui = new UiHarness(7, (db, c) => SeedChain(db, c, 6, Long));
+            ui.Window.Width = 1180;
+            ui.Window.Height = 870;
+            ui.Main.IsRecentRollsExpanded = true;
+            ui.Main.AutoFollow.IsOn = true;
+            ui.SelectTable("Step 1");
+            ui.Click("Roll");
+            var editedTable = Session(ui).Title;
+            Assert.True(Panel(ui).IsVisible && Expander(ui).IsExpanded);
+
+            ui.Click("Edit table");
+            Assert.IsType<ReviewViewModel>(ui.Main.Current);
+            Assert.False(ui.One<Expander>(e => e.Name == "RecentRollsPanel").IsVisible);
+
+            ui.Click("Cancel");
+            Assert.Equal(editedTable, Session(ui).Title);
+            Assert.False(Panel(ui).IsVisible);
+            Assert.Equal(0, Trail(ui).VerticalOffset);
+            Assert.True(ui.One<Expander>(e => e.Name == "RecentRollsPanel").IsExpanded);
+            var roll = ui.One<Button>(b => b.Name == "RollButton");
+            Assert.True(roll.IsVisible);
+            Assert.Same(roll, ui.Focused);
+            ui.Click("Roll");
+            Assert.Single(Session(ui).Current.Outcomes);
         });
     }
 
@@ -298,6 +433,12 @@ public class CompleteResultViewTests
 
             var rollButton = ui.One<Button>(b => b.Name == "RollButton");
             Assert.Same(rollButton, ui.Focused);
+            foreach (var name in new[] { "RollCountBox", "ModifierBox", "ManualBox" })
+            {
+                Assert.True(((UIElement)Keyboard.FocusedElement).MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)));
+                ui.Layout();
+                Assert.Equal(name, Assert.IsAssignableFrom<FrameworkElement>(Keyboard.FocusedElement).Name);
+            }
 
             var header = ui.All<System.Windows.Controls.Primitives.ToggleButton>().Single(t => Expander(ui).IsAncestorOf(t));
             Assert.True(header.Focusable);

@@ -17,6 +17,9 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
 - **Unsaved-work protection.** When an action would discard pasted text or an unsaved table, Gidubba asks first and
   defaults to **Keep editing**. You can switch or create collections while keeping the draft in its original
   collection. **Cancel** in the table editor returns to the table you were editing.
+- **Gameplay layout.** The current table heading and roll controls stay in view above Complete Result and the trail.
+  **Roll** comes first, and **Entries** keeps the table listing and its export controls together. Recent rolls yields
+  space to the current outcome and Complete Result when the window is short.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

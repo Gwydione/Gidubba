@@ -842,7 +842,12 @@ public sealed class RollViewModel : ObservableObject
     public bool IsModifierEditable => !IsRolling;
 
     /// <summary>Feedback for a manual value that cannot be used.</summary>
-    public string Message { get => _message; private set => Set(ref _message, value); }
+    public string Message
+    {
+        get => _message;
+        private set { if (Set(ref _message, value)) Raise(nameof(HasMessage)); }
+    }
+    public bool HasMessage => Message.Length > 0;
 
     /// <summary>True from pressing Roll until the provider has a final number (for dddice: until the dice settle). Roll cannot be pressed again meanwhile.</summary>
     public bool IsRolling
@@ -904,6 +909,9 @@ public sealed class RollViewModel : ObservableObject
 
     /// <summary>"Manual selection: On" or "Manual selection: Off" for the current table.</summary>
     public string ManualSelectionStatus => "Manual selection: " + (IsManualSelection ? "On" : "Off");
+
+    public bool ShowClampStatus => Current.Table.ClampResultsToRange || !TableClamp.TryGetRange(Current.Table, out _, out _);
+    public bool HasVisibleTableOptions => ShowClampStatus || IsManualSelection;
 
     /// <summary>
     /// <see cref="TableOptionsHint"/>, followed by why Clamp is not available when it isn't (the same reason Edit table gives).
@@ -1571,6 +1579,8 @@ public sealed class RollViewModel : ObservableObject
         Raise(nameof(IsManualSelection));
         Raise(nameof(ClampStatus));
         Raise(nameof(ManualSelectionStatus));
+        Raise(nameof(ShowClampStatus));
+        Raise(nameof(HasVisibleTableOptions));
         Raise(nameof(TableOptionsToolTip));
         Raise(nameof(ShowReturnToOriginal));
         ShowUsedResults();

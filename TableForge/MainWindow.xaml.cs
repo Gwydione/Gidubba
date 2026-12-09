@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TableForge.Domain;
 using TableForge.ViewModels;
+using TableForge.Views;
 
 namespace TableForge;
 
@@ -11,6 +12,7 @@ public partial class MainWindow : Window
 {
     private TableSummary? _highlightBeforeClick;
     private ListBoxItem? _pressedTableItem;
+    private RollView? _rollView;
 
     public MainWindow()
     {
@@ -106,9 +108,33 @@ public partial class MainWindow : Window
         TablesList.MaxHeight = Math.Max(160, Math.Floor(room));
     }
 
-    /// <summary>The Recent Rolls list takes at most 240 px, and never more than 40% of the main area, so the screen above keeps its room.</summary>
-    private void OnMainAreaSizeChanged(object sender, SizeChangedEventArgs e) =>
-        RecentRollsScroller.MaxHeight = Math.Clamp(e.NewSize.Height * 0.4, 80, 240);
+    private void OnRollViewLoaded(object sender, RoutedEventArgs e)
+    {
+        _rollView = (RollView)sender;
+        _rollView.PreferredGameplayHeightChanged += OnRecentRollsSpaceChanged;
+        OnRecentRollsSpaceChanged(this, EventArgs.Empty);
+    }
+
+    private void OnRollViewUnloaded(object sender, RoutedEventArgs e)
+    {
+        var view = (RollView)sender;
+        view.PreferredGameplayHeightChanged -= OnRecentRollsSpaceChanged;
+        if (ReferenceEquals(_rollView, view)) _rollView = null;
+        OnRecentRollsSpaceChanged(this, EventArgs.Empty);
+    }
+
+    private void OnRecentRollsSpaceChanged(object? sender, EventArgs e)
+    {
+        var height = MainArea.ActualHeight;
+        var cap = Math.Min(240, height * 0.4);
+        if (_rollView is { } rollView)
+        {
+            var chrome = Math.Max(0, RecentRollsPanel.ActualHeight - RecentRollsScroller.ActualHeight);
+            cap = Math.Min(cap, height - rollView.PreferredGameplayHeight - chrome);
+        }
+        // Keep the history scrollable even when it only has room for part of a row.
+        RecentRollsScroller.MaxHeight = Math.Max(32, Math.Floor(cap));
+    }
 
     /// <summary>
     /// After naming a first collection the natural next step is pasting a table. Paste Table only becomes enabled once WPF

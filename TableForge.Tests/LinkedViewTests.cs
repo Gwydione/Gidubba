@@ -7,6 +7,7 @@ using System.Threading;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TableForge.Data;
+using TableForge.Dice;
 using TableForge.Domain;
 using TableForge.Export.Fgu;
 using TableForge.ViewModels;
@@ -45,7 +46,7 @@ internal sealed class UiHarness : IDisposable
     /// (first launch): an empty database with no collections at all.</param>
     public UiHarness(int roll, Action<AppDatabase, Collection>? seed = null, Func<string, string, bool>? confirm = null,
         Func<FguExportReviewViewModel, bool>? reviewFguExport = null, FguExportSettingsStore? fguSettings = null,
-        Func<bool>? confirmDiscard = null)
+        Func<bool>? confirmDiscard = null, IDiceProvider? diceProvider = null)
     {
         PresentationTraceSources.Refresh();
         PresentationTraceSources.DataBindingSource.Listeners.Add(_listener);
@@ -58,7 +59,7 @@ internal sealed class UiHarness : IDisposable
             seed(Db, Collection);
         }
         Dice = new FixedDice(roll);
-        Main = new MainViewModel(Db, Dice, confirm ?? ((_, _) => true), copyText: Copied.Add, chooseSaveFile: ChooseSave,
+        Main = new MainViewModel(Db, diceProvider ?? Dice, confirm ?? ((_, _) => true), copyText: Copied.Add, chooseSaveFile: ChooseSave,
             chooseCollectionFile: ChooseSave, chooseImportFile: () => ImportPath, confirmImport: _ => true,
             reviewPumExport: review => { PumReviews.Add(review); return SavePumReview; }, choosePumFile: ChooseSave,
             now: () => new DateTime(2026, 10, 24, 12, 0, 0),
@@ -196,7 +197,7 @@ public class LinkedViewTests
             using var ui = new UiHarness(68, (db, c) => db.SaveTable(Fixtures.RoomFeatures(c.Id)));
 
             ui.SelectTable("Room Features");
-            Assert.Contains(ui.Texts(), t => t.Text == "Room Features" && t.FontSize == 24);
+            Assert.Contains(ui.Texts(), t => t.Name == "CurrentTableHeading" && t.Text == "Room Features");
             Assert.Contains(ui.Texts(), t => t.Text == "Not rolled yet.");
             ui.Click("Roll");
 

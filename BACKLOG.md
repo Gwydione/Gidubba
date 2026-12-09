@@ -4,11 +4,12 @@ The maintained list of outstanding work, deferred decisions and open questions. 
 `docs/release-notes/`. Nothing here is authorized for implementation; the product owner (PO) sets each release's scope.
 The Unique Results FGU extension is a separate project with its own `BACKLOG.md`; it is cross-referenced here, not repeated.
 
-## Baseline (2026-12-08)
+## Baseline (2026-12-09)
 
 - **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
 - **`master`:** 1.6.0 plus accepted, unreleased multi-column table import, editing workspace and sidebar improvements,
-  unsaved-work protection, and the FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66).
+  unsaved-work protection, gameplay layout Phase 1, and the FGU export private beta
+  (`63b48ec`..`57f0439`, including opt-in visible d66).
   The version stays 1.6.0.
   See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
 - **Editing workspace acceptance:** The owner verified live dddice rolling on return to gameplay and source comparison
@@ -18,6 +19,11 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
   collection name can remain after first-run import. The owner accepted that behavior as-is.
 - **Unsaved-work acceptance:** All five owner scenarios passed, followed by acceptance of the final refinements and
   independent engineering review. All 79 focused tests passed for the final build.
+- **Gameplay layout Phase 1:** Owner checks covered rolling, linked-table navigation, auto-follow, loop protection,
+  the pinned controls and live dddice. Independent review found no blocking defects. The layout prioritizes the
+  current outcome over Complete Result and Recent rolls after reserving space for the pinned controls. The owner
+  accepted the tab order and the visibility of active options and warnings. Layout below the tested 1000×640 minimum
+  can be constrained.
 
 ## Multi-column import (accepted, unreleased)
 
@@ -65,6 +71,23 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
    - Edit/Cancel resetting the trail;
    - link markers in the Roll listing;
    - standalone dice-line parsing outside a structurally matched multi-column header.
+
+## Gameplay and editing follow-ups (PO review, 2026-12-09)
+
+These are items to revisit. The Phase 1 checkpoint authorizes no implementation here.
+
+- **Current outcome and history.** Revisit the approved Phase 2 current-outcome model and increase Recent rolls to
+  50. Review current-result prominence and scrolling, including the minor initial-roll imperfection, and improve
+  Recent rolls navigation and readability.
+- **Result presentation.** Review compact result-set labels and results, typography and spacing. Revisit Complete
+  Result sizing and duplication with the current outcome, and transient movement during rolling. The contextual
+  presentation decisions in item 4 still apply.
+- **Streaming Overlay.** Revisit presentation of multi-roll results.
+- **Gameplay and editing controls.** Review an Edit action beside the current table heading, Review/Edit toolbar
+  organization and wrapping (see defect #1), and the organization of table options. Revisit consistent visual styling.
+- **Aligned result sets.** Review pasting rows into aligned sets.
+- **Deferred product reviews.** Selective result-set rolling and blank-table creation each need a separate product
+  decision before implementation.
 
 ## FGU export (private beta)
 

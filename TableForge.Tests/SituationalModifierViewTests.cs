@@ -214,11 +214,11 @@ public class SituationalModifierViewTests
             ui.SelectTable("Omens");
             ui.Window.Activate();
             var box = ModifierBox(ui);
-            var roll = ui.One<Button>(b => b.Name == "RollButton");
+            var count = ui.One<ComboBox>(b => b.Name == "RollCountBox");
             Assert.Equal("0", box.Text);
 
-            roll.Focus();
-            roll.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));                    // what Tab does
+            count.Focus();
+            count.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));                   // what Tab does
             ui.Layout();
             AssertWholeValueSelected(box, "0");
 

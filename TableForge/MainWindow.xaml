@@ -8,43 +8,11 @@
         Width="1200" Height="820" MinWidth="1000" MinHeight="640"
         FontSize="14">
     <Window.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Views/PrimaryActionResources.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-
-        <Style x:Key="PasteTableAction" TargetType="Button">
-            <Setter Property="Background" Value="#234B39" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="BorderBrush" Value="#234B39" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="8,5" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#2E5E47" />
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#173A2A" />
-                </Trigger>
-                <Trigger Property="IsKeyboardFocused" Value="True">
-                    <Setter Property="BorderBrush" Value="#F4D98D" />
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Background" Value="#E0E5E1" />
-                    <Setter Property="BorderBrush" Value="#E0E5E1" />
-                    <Setter Property="Foreground" Value="#505C54" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
         <!-- Tag is the text of the input beneath the hint. The hint never takes input or becomes part of the value. -->
         <Style x:Key="SidebarInputHint" TargetType="TextBlock">
             <Setter Property="Visibility" Value="Collapsed" />
@@ -122,7 +90,8 @@
 
         <DataTemplate DataType="{x:Type vm:PasteViewModel}"><views:PasteView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReviewViewModel}"><views:ReviewView /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:RollViewModel}"><views:RollView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RollViewModel}"><views:RollView Loaded="OnRollViewLoaded" Unloaded="OnRollViewUnloaded" /></DataTemplate>
+      </ResourceDictionary>
     </Window.Resources>
 
     <DockPanel>
@@ -229,7 +198,7 @@
                                 Command="{Binding CreateCollectionCommand}" />
                     </Grid>
 
-                    <Button x:Name="PasteTableButton" Content="Paste Table…" Style="{StaticResource PasteTableAction}" Margin="0,0,0,12"
+                    <Button x:Name="PasteTableButton" Content="Paste Table…" Style="{StaticResource PrimaryActionButton}" Margin="0,0,0,12"
                             Command="{Binding PasteTableCommand}" />
 
                     <!-- Which dice roll the tables. Built-in is the default and needs nothing; dddice shows real 3D dice and needs the internet.
@@ -410,9 +379,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- The current screen, with the Recent Rolls panel at its foot. The panel's list never takes more than 40% of
-                     this area (see OnMainAreaSizeChanged), so the Roll screen above stays usable, dddice panel and all. -->
-                <Grid x:Name="MainArea" Grid.Row="1" SizeChanged="OnMainAreaSizeChanged">
+                <!-- Recent Rolls uses the space left after the gameplay view's preferred height. -->
+                <Grid x:Name="MainArea" Grid.Row="1" SizeChanged="OnRecentRollsSpaceChanged">
                   <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -437,6 +405,7 @@
                   <!-- Recent rolls: the last 10 rolls anywhere, newest first. Closed at start; open or closed stays as left for the
                        session, across tables and while hidden for editing. Hover for the full snapshot; clicking reopens the table. -->
                   <Expander x:Name="RecentRollsPanel" Grid.Row="1" IsExpanded="{Binding IsRecentRollsExpanded}" Padding="16,0,16,6"
+                            SizeChanged="OnRecentRollsSpaceChanged"
                             BorderBrush="#DDD" BorderThickness="0,1,0,0"
                             Visibility="{Binding ShowRecentRolls, Converter={StaticResource BoolToVis}}">
                       <Expander.Header>

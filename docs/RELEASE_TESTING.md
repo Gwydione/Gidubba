@@ -95,11 +95,12 @@ Use a table that links to another table (or make one: a row whose text names ano
 
 On a `d20` table, with the **Modifier** box showing `0`:
 
-- [ ] Open the table (focus is on **Roll**), press **Tab**: the `0` in the Modifier box is selected. Type `+2`: the box
-      shows `+2` (never `+20`). Press **Enter**: the roll shows "… +2 situational" and the box is back to a selected `0`.
+- [ ] Open the table (focus is on **Roll**), press **Tab** to **Rolls**, then **Tab** to **Modifier**: the `0` in the box
+      is selected. Type `+2`: the box shows `+2` (never `+20`). Press **Enter**: the roll shows "… +2 situational" and
+      the box is back to a selected `0`.
 - [ ] Without deleting anything, type `-1`: the box shows `-1` (never `-10`). **Enter** rolls with "… -1 situational".
-- [ ] Click into the "or enter a roll" box, then **Shift+Tab**: the `0` is selected again.
-- [ ] Click into the "or enter a roll" box, then click once into the Modifier box: the `0` is selected; typing `3` gives
+- [ ] Tab from **Modifier** to **Enter a roll**, then press **Shift+Tab**: the `0` is selected again.
+- [ ] Click into **Enter a roll**, then click once into the Modifier box: the `0` is selected; typing `3` gives
       `3`. Click again just left of the `3`: a normal cursor appears there, and typing `1` gives `13`.
 
 ## Portable Collections
@@ -201,7 +202,7 @@ Use a `d6` table with rows `1`–`6`, and a two-result-set table (for example `D
 
 Use a table whose results link to a second table, which links to a third.
 
-- [ ] Roll the first table and follow a link: **← Back to <first table>** appears just above **Roll**, and the table list
+- [ ] Roll the first table and follow a link: **← Back to <first table>** appears in the roll controls, and the table list
       selects the second table (gold bar, tinted background, bold name) while the Roll screen has focus. Nothing reopens,
       nothing is rolled, and the earlier result is still shown.
 - [ ] Follow on to the third table, then **Back**: a new step "Back to the original table" for the first table appears at
@@ -217,8 +218,8 @@ Use a table whose results link to a second table, which links to a third.
       tags are small rounded labels right after each result's text (under a long result), also in side-by-side columns.
 - [ ] Edit table: **Mark All Unique** and **Clear Unique** follow **Clear Formatting** above the rows (on the next line at
       1000×640, nothing cut off), in both the one-set and side-by-side views.
-- [ ] Under **Roll**, a small grey line shows the current table's options: a `d6` table with Clamp on reads "Clamp: On" and
-      "Manual selection: Off"; with Clamp off, "Clamp: Off"; a `d66` table, "Clamp: Not available", and
+- [ ] The roll controls show "Clamp: On" for a `d6` table with Clamp on. Inactive Clamp and Manual selection labels
+      are hidden. A `d66` table shows "Clamp: Not available", and
       hovering adds "Clamp is not available for d66 tables." to "These are table settings. To change them, use Edit
       table in the table list." A Manual-selection table reads "Manual selection: On". Follow a link, go **Back** and open
       another table: the line always describes the current table. Change Clamp in **Edit table** and save: the line
@@ -232,8 +233,8 @@ Use a table whose results link to a second table, which links to a third.
 
 Use a table whose result links to a second table, which links to a third (Built-in dice unless a step says dddice).
 
-- [ ] Roll an ordinary table with no links: no panel appears, and the Roll screen looks exactly as in 1.5.1.
-- [ ] Roll the first table and **Open** its link: a **Complete Result** panel appears at the top with the first result,
+- [ ] Roll an ordinary table with no links: no panel appears. The heading and roll controls stay pinned above the trail.
+- [ ] Roll the first table and **Open** its link: a **Complete Result** panel appears below the controls with the first result,
       a small caption ("Table · roll") and "→ <second table> — not rolled yet". Roll: the pending line is replaced by the
       second result. Open and roll the third: three parts, in order. The trail below is unchanged.
 - [ ] Roll the third table again: its part changes in place; the earlier roll is still in the trail.
@@ -241,7 +242,7 @@ Use a table whose result links to a second table, which links to a third (Built-
 - [ ] A result with inline dice (`gain 1d4 Armor`): **Roll d4**, then follow its link: the trail keeps "Resolved: …" (no
       button any more) and the panel shows the rolled value. An expression never rolled stays as written.
 - [ ] **Copy Complete Result**, paste into Notepad: the result text only, one per line, no captions or "→" notes. "Complete
-      result copied." shows beside the button; the Export message under the table is not affected.
+      result copied." shows beside the button. Any message beside **Export…** stays as it was.
 - [ ] With **Auto-follow linked tables** on, Roll the first table: the panel fills in as each table is rolled. With
       **dddice**, each part appears only when its dice settle; **Stop** mid-chain leaves "not rolled (auto-follow stopped)".
 - [ ] Auto-follow to a Manual-selection table: "choose a result"; enter one: the chain carries on and the caption says "(entered)".
@@ -249,7 +250,12 @@ Use a table whose result links to a second table, which links to a third (Built-
 - [ ] Click the panel heading: it closes to one line and the trail moves up; it stays closed for the next roll; opening
       another table starts it open again. With the heading focused, **Page Up** / **Page Down** / **Home** / **End**
       scroll a long panel; **Tab** goes from the heading to **Copy Complete Result**, then on to the trail.
-- [ ] At 1000×640 with Recent rolls open and a long chain: the panel is small and scrolls; **Roll** stays in view.
+- [ ] At 1180×870 and 1000×640 with dddice, an expanded Complete Result and a full Recent rolls list, roll repeatedly.
+      The heading and **Roll** stay pinned, the latest roll heading is visible, Complete Result scrolls, and Recent
+      rolls yields space. At 1180×870 the latest result text is visible as well.
+- [ ] While Complete Result is expanded, open another table: the new trail starts at the top and the panel appears
+      expanded when it next has results to combine. Edit the current table, then cancel: gameplay and the previous
+      Recent rolls expansion state return.
 - [ ] Recent rolls lists each roll separately as before, and with **Overlay shows: Latest roll** (the default) the
       Streaming Overlay shows only the latest roll's result.
 

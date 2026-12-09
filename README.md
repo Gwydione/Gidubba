@@ -26,7 +26,7 @@ Gidubba can also:
 - optionally **auto-follow linked tables**, rolling down a chain of linked tables by itself, and stopping to let you
   choose on **Manual-selection tables** such as a "current depth" selector;
 - make words in a result **bold** or *italic* on the Review screen, shown that way when it is rolled;
-- give a table an optional plain-text **description** ("Roll when entering a new region"), shown under its dice while rolling;
+- give a table an optional plain-text **description** ("Roll when entering a new region"), shown in the roll trail;
 - make **several rolls at once**, keeping every result;
 - show the latest result in **OBS** with the **Streaming Overlay**, or a whole chain of linked rolls (dddice's 3D dice can
   be a separate OBS source);
@@ -159,11 +159,12 @@ components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 1. Type a name in the box at the top left (for example a game or campaign) and press **Enter** to create a collection.
 2. Choose **Paste Table…**, paste the copied text, and choose **Interpret** (or **Ctrl+Enter**). Check the result on the
    Review screen — notes beside rows say where the parser was unsure — then **Save Table**.
-3. Choose a table to open it, then **Roll** (or type a number and press **Enter** to resolve a specific roll).
+3. Choose a table to open it, then **Roll** (or type a number in **Enter a roll** and press **Enter**). The current table
+   heading and roll controls stay above the trail as it scrolls.
 4. If a result links to another table, a button appears; following it never rolls automatically, unless you turn on
    [Auto-follow linked tables](#auto-follow-linked-tables). Once a roll leads on to other tables (or one Roll makes
-   several results), the [Complete Result](#complete-result) panel at the top of the Roll screen puts them together.
-5. After following one or more links, **← Back to …** (just above **Roll**) makes the table you started from current
+   several results), the [Complete Result](#complete-result) panel below the roll controls puts them together.
+5. After following one or more links, **← Back to …** in the roll controls makes the table you started from current
    again, as a new step at the bottom; every earlier result stays. It never happens by itself. The table list always
    selects the table the Roll screen is on, so **Edit table** and **Delete table** act on that table (when the list's
    folder or search hides it, nothing is selected and they are unavailable until it is shown).
@@ -259,14 +260,14 @@ entering a new region or when the weather changes." or "Apply +1 if the NPC is a
 newly pasted table starts with none: Gidubba never takes one from the pasted text. When saved, line breaks are kept and
 spaces or blank lines at the very start and end are removed.
 
-While rolling, the description appears under the table's dice. A table with no description shows nothing there. A
+While rolling, the description appears with its table's step in the trail. A table with no description shows nothing there. A
 followed table shows its own description in its own step. The description is only a note: it never changes how the table
 rolls or resolves, and it does not appear in the table list or Recent rolls.
 
 ## Complete Result
 
 When one roll leads to others (you follow a link, Auto-follow rolls down a chain, or one **Roll** makes several results),
-the **Complete Result** panel at the top of the Roll screen puts the results together in the order they were resolved,
+the **Complete Result** panel below the roll controls puts the results together in the order they were resolved,
 so the whole outcome reads in one place. Every individual roll stays below it, exactly as before.
 
 - Each part is the result's own text, as written: inline dice you rolled show their value, dice not rolled stay as written.
@@ -299,7 +300,8 @@ sessions. Off, a linked result just shows its **Open …** button, as it always 
   **Open …** buttons are there as usual.
 - It stops by itself after 8 linked tables, or when one table has already been rolled automatically twice in the chain
   (a "reroll on this table" row). The link to carry on by hand is still there.
-- **Stop** (beside **Roll** while something is under way) ends the chain, cancelling any dddice roll in the air. Leaving
+- **Stop** appears below the main roll row while something is under way and ends the chain, cancelling any dddice roll in
+  the air. Leaving
   the table, or turning the setting off, ends it too.
 
 ### Manual-selection tables
@@ -384,7 +386,7 @@ imported collection you no longer want.
 ## Copy Table Text
 
 **Copy Table Text** puts a clean plain-text copy of a table on the clipboard, ready to paste into a VTT, a document or any other
-tool. It is on the Roll screen (under **Export…**, beside the table's name) and on the Review screen (beside **Save Table**), so a freshly
+tool. It is on the Roll screen (under **Export…**, beside **Entries**) and on the Review screen (beside **Save Table**), so a freshly
 pasted table can be copied out without saving it (it is offered there whenever **Save Table** is). The text is:
 
 ```
@@ -592,7 +594,7 @@ dice buttons; nothing is combined, counted or interpreted, and table text such a
 
 ## Situational modifier
 
-Beside **Roll** is a small **Modifier** box (`0` by default). Type one whole number from `-1000` to `+1000` (`3`, `+3`,
+After **Rolls** is a small **Modifier** box (`0` by default). Type one whole number from `-1000` to `+1000` (`3`, `+3`,
 `-2`; blank means 0) and the next **Roll** adds it to what the dice produced: a d20 that rolls 11 with `+3` is looked up as
 **14**, shown as "Rolled 14" with "11 +3 situational" underneath. The box then goes back to 0. It is for one roll at a
 time; nothing about it is saved with the table, and the table's own dice (`2d6+1`) are never changed by it.
@@ -631,9 +633,8 @@ clamps: every roll past it already lands on that row.
   otherwise the checkbox is unavailable and says why. It is never available for d66. Editing a clamped table into one of
   those shapes turns Clamp off when you save (the checkbox shows that before you do).
 - **Recent rolls** keeps both numbers, e.g. `8 (+2) → 6 (clamped)`, and the result of the row actually used.
-- The Roll screen shows the current table's options in a small grey line under **Roll**: "Clamp: On", "Clamp: Off" or
-  "Clamp: Not available" (d66, result sets with different ranges, or no rows; hover for why), and "Manual selection:
-  On" or "Off". The line is read-only; change these options in **Edit table**.
+- The roll controls show **Clamp: On** and **Manual selection: On** when those options are active. **Clamp: Not available**
+  explains why a table cannot clamp when you hover over it. Change these options in **Edit table**.
 
 ## Inline dice in results
 

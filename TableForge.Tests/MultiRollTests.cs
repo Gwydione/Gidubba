@@ -452,8 +452,8 @@ public class MultiRollViewTests
             Assert.Equal(1, box.SelectedItem);
             var roll = ui.One<Button>(b => b.Name == "RollButton");
             Assert.Equal("Roll", roll.Content);
-            var boxRight = box.TranslatePoint(new Point(box.ActualWidth, 0), roll).X;
-            Assert.InRange(boxRight, -40, 0);                                                     // right next to Roll
+            var boxLeft = box.TranslatePoint(new Point(), roll).X;
+            Assert.InRange(boxLeft - roll.ActualWidth, 0, 70);                                    // Roll, then the count group
 
             ui.Click("Roll");                                                                      // one roll: no numbering at all
             Assert.Contains(ui.Texts(), t => t.Text == "Rolled 7");
