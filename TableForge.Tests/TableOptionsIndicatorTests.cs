@@ -283,6 +283,8 @@ public class TableOptionsIndicatorViewTests
             Assert.False(ui.One<WrapPanel>(p => p.Name == "TableOptionsBar").IsVisible);
 
             ui.Click("Edit table");
+            ui.One<Expander>(e => e.Name == "TableOptions").IsExpanded = true;
+            ui.Layout();
             ui.One<CheckBox>(c => c.Name == "ClampBox").IsChecked = true;
             ui.One<CheckBox>(c => c.Name == "ManualSelectionBox").IsChecked = true;
             ui.Layout();

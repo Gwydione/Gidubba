@@ -387,7 +387,7 @@ public class UniqueResultsViewTests
             ui.Layout();
             Assert.True(boxes[0].IsChecked);
             Assert.Same(text, ui.Focused);                                          // typing carries on where it was
-            ui.Click("Mark All Unique");
+            ui.ChooseEditorAction("Unique ▾", "Mark All Unique in this set");
             Assert.All(UniqueBoxes(ui), b => Assert.True(b.IsChecked));
             UniqueBoxes(ui)[2].IsChecked = false;
             ui.Layout();
@@ -445,7 +445,7 @@ public class UniqueResultsViewTests
             using var ui = Open(roll: 1);
             ui.SelectTable("Monsters");
             ui.Click("Edit table");
-            ui.Click("Mark All Unique");
+            ui.ChooseEditorAction("Unique ▾", "Mark All Unique in this set");
             ui.Click("Save Table");
 
             ui.SelectTable("Monsters");

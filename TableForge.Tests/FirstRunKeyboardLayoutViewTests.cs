@@ -202,7 +202,7 @@ public class KeyboardViewTests
             var box = ui.One<TextBox>(t => t.Name == "PasteRowsBox");
             Assert.False(box.IsVisible);
 
-            ui.Click("Paste rows into this set…");
+            ui.Click("Paste rows…");
             Assert.True(box.IsVisible);
             Assert.Same(box, ui.Focused);                          // typing/pasting can start immediately
 
@@ -211,6 +211,30 @@ public class KeyboardViewTests
             Assert.False(box.IsVisible);
             Assert.Same(ui.One<Button>(b => b.Name == "PasteRowsToggle"), ui.Focused);
             Assert.False(((ReviewViewModel)ui.Main.Current!).IsPasteRowsOpen);
+        });
+    }
+
+    [Fact]
+    public void Applying_pasted_rows_that_change_alignment_returns_focus_to_the_paste_box()
+    {
+        Sta.Run(() =>
+        {
+            using var ui = new UiHarness(1, (_, _) => { });
+            ui.Click("Paste Table…");
+            ui.One<TextBox>(t => t.Name == "PasteSourceBox").Text = "Signals\nd6\nRoll\tPlace\tSound\n1-3 Hill\tBell\n4-6 Shore\tWhistle";
+            ui.Click("Interpret");
+            var review = Assert.IsType<ReviewViewModel>(ui.Main.Current);
+            Assert.True(review.IsAligned);
+            ui.Click("Paste rows…");
+            var box = ui.One<TextBox>(t => t.Name == "PasteRowsBox");
+            box.Text = "1-2 Path\n3-6 Port";
+            ui.Layout();
+            var replace = ui.One<Button>(b => Equals(b.Content, "Replace all rows"));
+            replace.Focus();
+            Assert.Same(replace, ui.Focused);
+            ui.Click("Replace all rows");
+            Assert.False(review.IsAligned);
+            Assert.Same(box, ui.Focused);
         });
     }
 
@@ -390,13 +414,13 @@ public class LayoutViewTests
             using var ui = Busy(width, height);
             ui.SelectTable("Room Features");
             ui.Click("Edit table");
-            ui.Click("Paste rows into this set…");            // the tallest state of the screen
+            ui.Click("Paste rows…");            // the tallest state of the screen
             var review = (ReviewViewModel)ui.Main.Current!;
             review.SelectedResultSet.Rows[0].Text = "A very long piece of result text that keeps going and going " + string.Concat(Enumerable.Repeat("so that it has to wrap onto another line to stay readable and readable and readable ", 8));
             ui.Layout();
 
             var clientWidth = ui.Window.ActualWidth;
-            foreach (var name in new[] { "Add result set", "Delete result set", "Paste rows into this set…", "Mark All Unique", "Clear Unique", "Add row", "Save Table", "Cancel", "Add to end", "Close" })
+            foreach (var name in new[] { "Result sets ▾", "Paste rows…", "Unique ▾", "Cleanup ▾", "Add row", "Save Table", "Cancel", "Add to end", "Close" })
             {
                 var button = ui.One<Button>(b => b.IsVisible && b.Content as string == name);
                 var b = BoundsIn(button, ui.Window);
@@ -422,6 +446,132 @@ public class LayoutViewTests
             Assert.Equal(0, editorGrid.ColumnDefinitions[1].ActualWidth);
             Assert.Equal(editorGrid.ActualWidth, editorGrid.ColumnDefinitions[2].ActualWidth, 1);
             Assert.True(longBox.ActualWidth >= 150);
+        });
+    }
+
+    [Theory]
+    [InlineData("single edit")]
+    [InlineData("unaligned edit")]
+    [InlineData("import")]
+    public void Review_rows_fill_the_viewport_and_result_text_absorbs_extra_width(string workspace)
+    {
+        Sta.Run(() =>
+        {
+            using var ui = Busy(1000, 640);
+            if (workspace == "single edit")
+            {
+                ui.SelectTable("Scavenged Items");
+                ui.Click("Edit table");
+            }
+            else if (workspace == "unaligned edit")
+            {
+                ui.SelectTable("Room Features");
+                ui.Click("Edit table");
+            }
+            else
+            {
+                ui.Click("Paste Table…");
+                ui.One<TextBox>(t => t.Name == "PasteSourceBox").Text = "Signals (d6)\n1-3 Hill\n4-6 Shore";
+                ui.Click("Interpret");
+            }
+
+            var review = Assert.IsType<ReviewViewModel>(ui.Main.Current);
+            Assert.False(review.IsAligned);
+            Assert.Equal(workspace == "unaligned edit", review.ResultSets.Count > 1);
+            var source = ui.One<TextBox>(t => t.Name == "SourceBox");
+            Assert.Equal(workspace == "import", source.IsVisible);
+
+            var scroller = ui.One<ScrollViewer>(s => s.Name == "RowsScroller");
+            var pane = Assert.IsType<DockPanel>(scroller.Parent);
+            var rows = ui.One<ItemsControl>(i => i.Name == "RowsList");
+            var result = ui.All<TextBox>().First(t => t.Name == "ResultTextBox" && rows.IsAncestorOf(t));
+            var resultHeader = ui.One<TextBlock>(t => t.IsVisible && t.Text == "Result text");
+            var link = ui.All<ComboBox>().First(c => rows.IsAncestorOf(c));
+            var linkHeader = ui.One<TextBlock>(t => t.IsVisible && t.Text == "Linked table");
+            var rightmost = ui.All<Button>().First(b => Equals(b.Content, "✕") && rows.IsAncestorOf(b));
+
+            void AssertColumnsFillPane()
+            {
+                Assert.Equal(pane.ActualWidth, scroller.ActualWidth, 1);
+                Assert.Equal(scroller.ViewportWidth, BoundsIn(rightmost, scroller).Right, 1);
+                Assert.Equal(BoundsIn(result, pane).Left + 4, BoundsIn(resultHeader, pane).Left, 1);
+                Assert.Equal(BoundsIn(link, pane).Left, BoundsIn(linkHeader, pane).Left, 1);
+            }
+
+            AssertColumnsFillPane();
+            var originalWidth = result.ActualWidth;
+            var originalLinkWidth = link.ActualWidth;
+            var originalViewportWidth = scroller.ViewportWidth;
+            ui.Window.Width = 1180;
+            ui.Window.Height = 870;
+            ui.Layout();
+            AssertColumnsFillPane();
+            Assert.True(result.ActualWidth - originalWidth >= 100);
+            Assert.Equal(scroller.ViewportWidth - originalViewportWidth, result.ActualWidth - originalWidth, 1);
+            Assert.Equal(originalLinkWidth, link.ActualWidth, 1);
+
+            if (source.IsVisible)
+            {
+                var splitter = ui.One<GridSplitter>(s => s.IsVisible);
+                var previousSourceWidth = source.ActualWidth;
+                var previousResultWidth = result.ActualWidth;
+                ui.Press(splitter, Key.Right, until: () => source.ActualWidth > previousSourceWidth);
+                Assert.True(source.ActualWidth > previousSourceWidth);
+                Assert.True(result.ActualWidth < previousResultWidth);
+                AssertColumnsFillPane();
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(1000, 640)]
+    [InlineData(1180, 870)]
+    public void Import_keeps_warnings_rows_and_paste_controls_reachable_with_options_open(int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            using var ui = Busy(width, height);
+            ui.Click("Paste Table…");
+            ui.One<TextBox>(t => t.Name == "PasteSourceBox").Text = "Signals (d6)\n1-6 Bell";
+            ui.Click("Interpret");
+            var review = Assert.IsType<ReviewViewModel>(ui.Main.Current);
+            var options = ui.One<Expander>(e => e.Name == "TableOptions");
+            Assert.False(options.IsExpanded);
+            Assert.False(ui.One<ListBox>(l => l.Name == "ResultSetTabs").IsVisible);
+            Assert.Contains(ui.All<Label>(), l => l.IsVisible && Equals(l.Content, "Result set name (optional)"));
+            review.ClampResultsToRange = true;
+            review.IsManualSelection = true;
+            ui.Layout();
+            Assert.Equal("Table Options · Clamp on, Manual-selection on", options.Header);
+            Assert.Equal(options.Header, System.Windows.Automation.AutomationProperties.GetName(options));
+            review.DiceText = "d66";
+            ui.Layout();
+            Assert.Contains(ui.Texts(), t => t.Text.Contains("Clamp will be off"));
+
+            options.IsExpanded = true;
+            ui.Click("Paste rows…");
+            ui.One<TextBox>(t => t.Name == "PasteRowsBox").Text = "11 Bell";
+            ui.Layout();
+            Assert.True(ui.One<TextBox>(t => t.Name == "SourceBox").IsVisible);
+            Assert.Contains(ui.Texts(), t => t.Text == "1 existing row(s)");
+            var replace = ui.One<Button>(b => Equals(b.Content, "Replace all rows"));
+            Assert.Equal("Replace removes 1 existing row(s) from Result set 1.", System.Windows.Automation.AutomationProperties.GetHelpText(replace));
+            var rowScroller = ui.One<ScrollViewer>(s => s.Name == "RowsScroller");
+            var dock = Assert.IsType<DockPanel>(rowScroller.Parent);
+            Assert.True(rowScroller.ViewportHeight >= 24,
+                $"Rows have {rowScroller.ViewportHeight:0}px of {dock.ActualHeight:0}px in the edit pane. " +
+                string.Join(", ", dock.Children.OfType<FrameworkElement>().Select(c =>
+                    $"{c.Name}/{c.GetType().Name}: {c.ActualWidth:0}×{c.ActualHeight:0} ({c.Visibility})")));
+            replace.BringIntoView();
+            ui.Layout();
+            var pasteScroller = ui.One<ScrollViewer>(s => s.Name == "PasteRowsScroller");
+            var replaceBounds = BoundsIn(replace, pasteScroller);
+            Assert.True(replaceBounds.Top >= -1 && replaceBounds.Bottom <= pasteScroller.ViewportHeight + 1);
+            foreach (var name in new[] { "Replace all rows", "Save Table", "Cancel" })
+            {
+                var bounds = BoundsIn(ui.One<Button>(b => b.IsVisible && Equals(b.Content, name)), ui.Window);
+                Assert.True(bounds.Right <= ui.Window.ActualWidth + 1 && bounds.Bottom <= ui.Window.ActualHeight + 1);
+            }
         });
     }
 

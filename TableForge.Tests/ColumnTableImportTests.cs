@@ -157,6 +157,9 @@ public class ColumnTableImportTests
             originalSet.Name = "Edited set";
             originalRow.Text = "An edited result";
             var rowNotes = originalRow.Notes;
+            original.TogglePasteRowsCommand.Execute(null);
+            original.PasteRowsText = "2 Unapplied";
+            original.TogglePasteRowsCommand.Execute(null);
 
             Assert.Contains(original.InfoNotes, note => note.StartsWith("A possible multi-column table was detected."));
             ui.Click("Preview 3 columns");
@@ -185,10 +188,15 @@ public class ColumnTableImportTests
             Assert.All(ui.All<TextBox>().Where(t => t.Name == "ResultTextBox" && t.IsVisible), t => Assert.True(t.IsReadOnly));
             Assert.Contains(ui.Texts(), t => t.Text.Contains("including edits to their names and rows"));
             Assert.Equal(RepeatedSource, preview.SourceText);
+            Assert.False(preview.DeleteResultSetCommand.CanExecute(preview.ResultSets[0]));
+            preview.DeleteResultSetCommand.Execute(preview.ResultSets[0]);
+            Assert.Equal(3, preview.ResultSets.Count);
             ui.Click("Keep original");
 
             Assert.Same(original, ui.Main.Current);
             Assert.Same(originalSet, Assert.Single(original.ResultSets));
+            Assert.Equal("2 Unapplied", original.PasteRowsText);
+            Assert.Same(originalSet, original.PasteDestination);
             Assert.Equal("Edited set", originalSet.Name);
             Assert.Same(originalRow, originalSet.Rows[0]);
             Assert.Equal("An edited result", originalRow.Text);
@@ -205,6 +213,9 @@ public class ColumnTableImportTests
             ui.Click("Use columns");
             var accepted = Assert.IsType<ReviewViewModel>(ui.Main.Current);
             Assert.True(accepted.CanSave);
+            Assert.Equal("2 Unapplied", accepted.PasteRowsText);
+            Assert.Null(accepted.PasteDestination);
+            Assert.True(accepted.HasClosedPasteRowsText);
             Assert.False(accepted.CanPreviewSplit);
             Assert.Contains(accepted.InfoNotes, note => note.Contains("One roll returns a result from every result set."));
             Assert.DoesNotContain(accepted.InfoNotes, note => note.Contains("Preview the columns"));

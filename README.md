@@ -175,7 +175,7 @@ components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 in your web browser.
 
 Keyboard: in the table search box **Enter** opens the first match and **Escape** clears the search. In the table list the
-arrow keys move the highlight and **Enter** opens. In “Paste rows into this set…”, **Escape** closes it and **Ctrl+Enter**
+arrow keys move the highlight and **Enter** opens. In **Paste rows…**, **Escape** closes the panel and **Ctrl+Enter**
 adds the rows. On the Review screen, **Ctrl+J** joins the selected row into the row above it (see below), and in a row's
 result text **Ctrl+B**, **Ctrl+I** and **Ctrl+Space** make the selected words bold, italic or plain again.
 
@@ -317,7 +317,7 @@ sessions. Off, a linked result just shows its **Open …** button, as it always 
 ### Manual-selection tables
 
 Some tables are meant to be chosen from, not rolled: a "current depth" or "current region" selector, say. Mark such a
-table in Edit table: tick **Manual-selection table** (under **Clamp to Range**), then **Save Table**. Its Roll screen then
+table in Edit table: open **Table Options**, tick **Manual-selection table**, then **Save Table**. Its Roll screen then
 says "Manual-selection table: choose the result and enter it below."
 
 - Auto-follow opens a Manual-selection table **without rolling it**. Type the result you want and **Resolve**, and the
@@ -334,8 +334,8 @@ A row can be **Unique**: once it has been the result, it is skipped until you re
 not putting it back. Every other row stays repeatable. Use it for treasure that can be found only once, a deck of
 events, or names you don't want to repeat.
 
-**Marking rows.** In Edit table each row has a **Unique** checkbox (or press **Ctrl+U** anywhere in the row). **Mark All
-Unique** and **Clear Unique**, just after **Clear Formatting** above the rows, change every row of the result set
+**Marking rows.** In Edit table each row has a **Unique** checkbox (or press **Ctrl+U** anywhere in the row). Open the
+**Unique** menu for **Mark All Unique** and **Clear Unique**. These change every row of the selected result set
 (of every result set, when they are shown side by side). Every row starts repeatable, including every row from before
 1.4.0.
 
@@ -628,7 +628,7 @@ time; nothing about it is saved with the table, and the table's own dice (`2d6+1
 
 ## Clamp to table range
 
-A table can opt in to **Clamp out-of-range rolls to table range** (a checkbox under the name and dice on Review / Edit
+A table can opt in to **Clamp out-of-range rolls to table range** (a checkbox in **Table Options** on Review / Edit
 table; off for every table unless you turn it on). Then a roll that lands below the table's lowest row uses that lowest
 value, and one above its highest row uses the highest value. The range is the one the rows actually cover (a d20 table
 whose rows run 5–15 clamps 3 to 5 and 18 to 15), not the dice's theoretical range. An open-ended side (`26+`) never
@@ -642,7 +642,7 @@ clamps: every roll past it already lands on that row.
   table's own setting.
 - Every result set must share the same lowest and highest value, so one roll clamps to one number for all of them;
   otherwise the checkbox is unavailable and says why. It is never available for d66. Editing a clamped table into one of
-  those shapes turns Clamp off when you save (the checkbox shows that before you do).
+  those shapes turns Clamp off when you save. The warning stays visible even with **Table Options** collapsed.
 - **Recent rolls** keeps both numbers, e.g. `8 (+2) → 6 (clamped)`, and the result of the row actually used.
 - The roll controls show **Clamp: On** and **Manual selection: On** when those options are active. **Clamp: Not available**
   explains why a table cannot clamp when you hover over it. Change these options in **Edit table**.
@@ -868,10 +868,19 @@ copies or exports text — Copy Table Text (and Spaces), Copy for Sojour, Foundr
 exactly the plain text, as before. Only result text can be formatted (not table or result-set names). Pasting keeps
 text only: bold or italic in a copied PDF or web page is not brought in.
 
+## Editing result sets and adding copied rows
+
+Use **Result sets** to add a set or select the exact set to delete. You can edit a set's name above its rows or in its
+column heading when sets are side by side. A table with only one set has an optional name field and needs no tabs.
+
+In Review or Edit, choose **Paste rows…**, confirm the **Paste into** destination, and paste numbered rows. Choose
+**Add to end** or check the destination and existing row count before choosing **Replace all rows**. Closing the panel
+keeps unapplied text. If the destination is deleted, choose another set before applying the rows. When sets are shown
+side by side, changing one set's row count or ranges can make them appear on separate tabs.
+
 ## Cleaning up imperfect PDF copies (Review screen)
 
-A small toolbar above the rows offers deterministic, reversible fixes for the kind of damage a PDF copy leaves behind,
-so correcting it takes a click (or **Ctrl+J**) instead of retyping:
+The **Cleanup** menu above the rows offers fixes for the kind of damage a PDF copy leaves behind:
 
 - **Join With Previous Row** (**Ctrl+J**): joins the selected row into the row above it in the same result set — the
   shape a wrapped line leaves when the parser could not safely join it on its own. Refuses, with a message, if the
@@ -884,8 +893,7 @@ so correcting it takes a click (or **Ctrl+J**) instead of retyping:
 - **Normalize Text**: fixes non-breaking spaces, repeated whitespace and the `fi`/`fl` ligatures across the whole
   table, and tidies a range field's separator (`1 – 2`, `1 − 2` → `1-2`). It never touches punctuation or wording in
   result prose, and never alters dice text embedded in a row (`4D6+5` stays `4D6+5`).
-- **Undo Last Cleanup**: reverses the single most recent cleanup action above. Only one level deep — Review has no
-  general undo/redo history, so this is the smallest safe net rather than a full command stack.
+- **Undo Last Cleanup**: reverses the most recent cleanup action while its affected content can still be safely restored.
 
 A Unicode replacement character (`�`) left by a broken PDF font mapping is flagged on its row automatically, as a
 warning to review by hand; Gidubba never guesses what the missing character was or silently changes it.

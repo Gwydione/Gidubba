@@ -278,16 +278,17 @@ public sealed class ResultSetEditorViewModel : ObservableObject
     public ICommand AddRowCommand { get; }
 
     /// <summary>One-based position among the table's result sets.</summary>
-    public int Position { get => _position; internal set { if (Set(ref _position, value)) Raise(nameof(DisplayName)); } }
+    public int Position { get => _position; internal set { if (Set(ref _position, value)) { Raise(nameof(DisplayName)); Raise(nameof(QualifiedName)); } } }
 
     public string Name
     {
         get => Draft.Name;
-        set { if (Draft.Name != value) { Draft.Name = value; Raise(); Raise(nameof(DisplayName)); _edited(); } }
+        set { if (Draft.Name != value) { Draft.Name = value; Raise(); Raise(nameof(DisplayName)); Raise(nameof(QualifiedName)); _edited(); } }
     }
 
     /// <summary>Shown on the selector; an unnamed set is identified by its position.</summary>
     public string DisplayName => string.IsNullOrWhiteSpace(Draft.Name) ? $"Result set {Position}" : Draft.Name.Trim();
+    public string QualifiedName => string.IsNullOrWhiteSpace(Draft.Name) ? DisplayName : $"Result set {Position} — {Draft.Name.Trim()}";
 
     /// <summary>What a screen reader or UI Automation reads for this tab.</summary>
     public override string ToString() => DisplayName;
@@ -371,7 +372,8 @@ public sealed class ReviewViewModel : ObservableObject
     private string _pasteRowsText = "";
     private string _pasteRowsMessage = "";
     private string _cleanupMessage = "";
-    private Action? _undoCleanup;
+    private (Action Run, Func<bool> IsSafe)? _undoCleanup;
+    private ResultSetEditorViewModel? _pasteDestination;
     private bool _isAligned;
     private bool _isClampAvailable;
     private string _clampUnavailableNote = "";
@@ -420,13 +422,13 @@ public sealed class ReviewViewModel : ObservableObject
         SaveCommand = new RelayCommand(Save, () => CanSave);
         CancelCommand = new RelayCommand(cancelled);
         AddResultSetCommand = EditCommand(IsReviewEditable, AddResultSet);
-        DeleteResultSetCommand = EditCommand(IsReviewEditable, DeleteSelectedResultSet, () => ResultSets.Count > 1);
-        TogglePasteRowsCommand = EditCommand(IsReviewEditable, () => { IsPasteRowsOpen = !IsPasteRowsOpen; PasteRowsMessage = ""; });
-        AppendPastedRowsCommand = EditCommand(IsReviewEditable, () => ApplyPastedRows(replace: false), () => !string.IsNullOrWhiteSpace(PasteRowsText));
-        ReplacePastedRowsCommand = EditCommand(IsReviewEditable, () => ApplyPastedRows(replace: true), () => !string.IsNullOrWhiteSpace(PasteRowsText));
-        JoinWithPreviousRowCommand = EditCommand(IsReviewEditable, JoinWithPreviousRow, () => SelectedRow is not null);
-        ToggleUniqueSelectedCommand = EditCommand(IsReviewEditable, () => SelectedRow!.IsUnique = !SelectedRow.IsUnique, () => SelectedRow is not null);
-        DehyphenateSelectedCommand = EditCommand(IsReviewEditable, DehyphenateSelected, () => SelectedRow is not null);
+        DeleteResultSetCommand = new RelayCommand<ResultSetEditorViewModel>(DeleteResultSet, CanDeleteResultSet);
+        TogglePasteRowsCommand = EditCommand(IsReviewEditable, TogglePasteRows);
+        AppendPastedRowsCommand = EditCommand(IsReviewEditable, () => ApplyPastedRows(replace: false), CanApplyPaste);
+        ReplacePastedRowsCommand = EditCommand(IsReviewEditable, () => ApplyPastedRows(replace: true), CanApplyPaste);
+        JoinWithPreviousRowCommand = EditCommand(IsReviewEditable, JoinWithPreviousRow, () => RowInSelectedSet is not null);
+        ToggleUniqueSelectedCommand = EditCommand(IsReviewEditable, () => { if (RowInSelectedSet is { } row) row.IsUnique = !row.IsUnique; }, () => RowInSelectedSet is not null);
+        DehyphenateSelectedCommand = EditCommand(IsReviewEditable, DehyphenateSelected, () => RowInSelectedSet is not null);
         RemoveEmptyRowsCommand = EditCommand(IsReviewEditable, RemoveEmptyRows);
         NormalizeTextCommand = EditCommand(IsReviewEditable, NormalizeText);
         UndoCleanupCommand = EditCommand(IsReviewEditable, UndoCleanup, () => _undoCleanup is not null);
@@ -569,6 +571,7 @@ public sealed class ReviewViewModel : ObservableObject
             if (!IsClampAvailable || _draft.ClampResultsToRange == value) return;
             _draft.ClampResultsToRange = value;
             Raise();
+            Raise(nameof(TableOptionsHeading));
         }
     }
 
@@ -584,6 +587,7 @@ public sealed class ReviewViewModel : ObservableObject
             if (_draft.IsManualSelection == value) return;
             _draft.IsManualSelection = value;
             Raise();
+            Raise(nameof(TableOptionsHeading));
         }
     }
 
@@ -596,14 +600,26 @@ public sealed class ReviewViewModel : ObservableObject
             if (!Set(ref _isClampAvailable, value)) return;
             Raise(nameof(ClampResultsToRange));
             Raise(nameof(HasClampUnavailableNote));
+            Raise(nameof(WillDisableClamp));
+            Raise(nameof(TableOptionsHeading));
         }
     }
 
     /// <summary>Why Clamp cannot be turned on right now, and, if it was on, that saving will turn it off. Empty while it is available.</summary>
     public string ClampUnavailableNote { get => _clampUnavailableNote; private set => Set(ref _clampUnavailableNote, value); }
     public bool HasClampUnavailableNote => !IsClampAvailable;
+    public bool WillDisableClamp => !IsClampAvailable && _draft.ClampResultsToRange;
+    public string TableOptionsHeading => (ClampResultsToRange, IsManualSelection) switch
+    {
+        (true, true) => "Table Options · Clamp on, Manual-selection on",
+        (true, false) => "Table Options · Clamp on",
+        (false, true) => "Table Options · Manual-selection on",
+        _ => "Table Options",
+    };
 
     public ObservableCollection<ResultSetEditorViewModel> ResultSets { get; } = [];
+    public bool ShowResultSetTabs => !IsAligned && ResultSets.Count > 1;
+    public string ResultSetNameLabel => ResultSets.Count == 1 ? "Result set name (optional)" : "Result set name";
 
     public ResultSetEditorViewModel SelectedResultSet
     {
@@ -626,7 +642,7 @@ public sealed class ReviewViewModel : ObservableObject
     /// starts aligned and is edited out of alignment (or the reverse) switches views automatically and safely: nothing
     /// about the result sets themselves is merged or lost either way.
     /// </summary>
-    public bool IsAligned { get => _isAligned; private set { if (Set(ref _isAligned, value)) Raise(nameof(IsNotAligned)); } }
+    public bool IsAligned { get => _isAligned; private set { if (Set(ref _isAligned, value)) { Raise(nameof(IsNotAligned)); Raise(nameof(ShowResultSetTabs)); } } }
 
     public bool IsNotAligned => !IsAligned;
 
@@ -665,8 +681,8 @@ public sealed class ReviewViewModel : ObservableObject
 
     /// <summary>
     /// Row the user is working in; the view uses it to show the matching lines of the original text. Selecting a row
-    /// also selects the result set that owns it, so the per-set tools (Join, Dehyphenate, Remove Empty Rows, Paste
-    /// rows into this set) act on the right column even when a row was reached through the aligned multi-column view
+    /// also selects the result set that owns it, so the per-set cleanup tools act on the right column
+    /// even when a row was reached through the aligned multi-column view
     /// rather than the result-set tabs.
     /// </summary>
     public EntryRowViewModel? SelectedRow
@@ -680,6 +696,8 @@ public sealed class ReviewViewModel : ObservableObject
         }
     }
 
+    private EntryRowViewModel? RowInSelectedSet => SelectedRow is { } row && SelectedResultSet.Rows.Contains(row) ? row : null;
+
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand AddResultSetCommand { get; }
@@ -688,10 +706,41 @@ public sealed class ReviewViewModel : ObservableObject
     // ---- pasting rows into the selected result set --------------------------------------------
 
     /// <summary>Whether the inline "paste rows" area is showing. It sits on the Review screen; nothing about it is modal.</summary>
-    public bool IsPasteRowsOpen { get => _isPasteRowsOpen; set => Set(ref _isPasteRowsOpen, value); }
+    public bool IsPasteRowsOpen
+    {
+        get => _isPasteRowsOpen;
+        private set { if (Set(ref _isPasteRowsOpen, value)) Raise(nameof(HasClosedPasteRowsText)); }
+    }
 
     /// <summary>Copied rows waiting to be added to the selected result set.</summary>
-    public string PasteRowsText { get => _pasteRowsText; set => Set(ref _pasteRowsText, value); }
+    public string PasteRowsText { get => _pasteRowsText; set { if (Set(ref _pasteRowsText, value)) Raise(nameof(HasClosedPasteRowsText)); } }
+    public bool HasClosedPasteRowsText => !IsPasteRowsOpen && PasteRowsText.Length > 0;
+
+    public ResultSetEditorViewModel? PasteDestination
+    {
+        get => _pasteDestination;
+        set
+        {
+            if (!IsReviewEditable || (value is not null && !ResultSets.Contains(value))) return;
+            if (Set(ref _pasteDestination, value))
+            {
+                Raise(nameof(NeedsPasteDestination));
+                Raise(nameof(HasPasteDestination));
+            }
+        }
+    }
+
+    public bool NeedsPasteDestination => PasteDestination is null;
+    public bool HasPasteDestination => PasteDestination is not null;
+
+    private void TogglePasteRows()
+    {
+        if (!IsPasteRowsOpen && PasteRowsText.Length == 0) PasteDestination = SelectedResultSet;
+        IsPasteRowsOpen = !IsPasteRowsOpen;
+    }
+
+    private bool CanApplyPaste() => IsPasteRowsOpen && PasteDestination is { } set && ResultSets.Contains(set)
+        && !string.IsNullOrWhiteSpace(PasteRowsText);
 
     /// <summary>What the last paste did, or why it did nothing.</summary>
     public string PasteRowsMessage { get => _pasteRowsMessage; private set => Set(ref _pasteRowsMessage, value); }
@@ -763,9 +812,8 @@ public sealed class ReviewViewModel : ObservableObject
     private void JoinWithPreviousRow()
     {
         var set = SelectedResultSet;
-        var row = SelectedRow;
+        var row = RowInSelectedSet;
         if (row is null) { CleanupMessage = "Select a continuation row first."; return; }
-        if (!set.Rows.Contains(row)) { CleanupMessage = "Select a row in the current result set."; return; }
 
         var index = set.Rows.IndexOf(row);
         if (index == 0) { CleanupMessage = "This is the first row of the result set: there is no previous row to join into."; return; }
@@ -789,6 +837,8 @@ public sealed class ReviewViewModel : ObservableObject
         set.Rows.RemoveAt(index);
         for (var i = 0; i < set.Rows.Count; i++) set.Rows[i].Number = i + 1;
         SelectedRow = previous;
+        var remainingRows = set.Rows.ToArray();
+        var joined = (previous.Text, previous.Styles);
 
         SetUndoCleanup(() =>
         {
@@ -797,7 +847,7 @@ public sealed class ReviewViewModel : ObservableObject
             set.Rows.Insert(index, row);
             for (var i = 0; i < set.Rows.Count; i++) set.Rows[i].Number = i + 1;
             SelectedRow = row;
-        });
+        }, () => ResultSets.Contains(set) && set.Rows.SequenceEqual(remainingRows) && (previous.Text, previous.Styles).Equals(joined));
 
         CleanupMessage = $"Joined row {rowNumber} into row {previousNumber}.";
         Refresh();
@@ -809,7 +859,8 @@ public sealed class ReviewViewModel : ObservableObject
     /// </summary>
     private void DehyphenateSelected()
     {
-        var row = SelectedRow;
+        var set = SelectedResultSet;
+        var row = RowInSelectedSet;
         if (row is null) { CleanupMessage = "Select a row to dehyphenate."; return; }
         if (!TextCleanup.TryDehyphenate(row.Text, out var result))
         {
@@ -819,7 +870,9 @@ public sealed class ReviewViewModel : ObservableObject
 
         var (old, oldStyles) = (row.Text, row.Styles);
         row.ReplaceText(result); // formatting follows the characters that remain
-        SetUndoCleanup(() => row.Restore(old, oldStyles));
+        var cleaned = (row.Text, row.Styles);
+        SetUndoCleanup(() => row.Restore(old, oldStyles),
+            () => ResultSets.Contains(set) && set.Rows.Contains(row) && (row.Text, row.Styles).Equals(cleaned));
         CleanupMessage = "Removed line-wrap hyphenation from the selected row.";
     }
 
@@ -844,6 +897,7 @@ public sealed class ReviewViewModel : ObservableObject
         }
         for (var i = 0; i < set.Rows.Count; i++) set.Rows[i].Number = i + 1;
         if (SelectedRow is not null && removed.Any(r => r.Row == SelectedRow)) SelectedRow = null;
+        var remainingRows = set.Rows.ToArray();
 
         SetUndoCleanup(() =>
         {
@@ -853,7 +907,7 @@ public sealed class ReviewViewModel : ObservableObject
                 set.Rows.Insert(Math.Min(index, set.Rows.Count), row);
             }
             for (var i = 0; i < set.Rows.Count; i++) set.Rows[i].Number = i + 1;
-        });
+        }, () => ResultSets.Contains(set) && set.Rows.SequenceEqual(remainingRows));
 
         CleanupMessage = $"Removed {removed.Count} empty {(removed.Count == 1 ? "row" : "rows")} from {set.DisplayName}.";
         Refresh();
@@ -868,52 +922,65 @@ public sealed class ReviewViewModel : ObservableObject
     private void NormalizeText()
     {
         var undoSteps = new List<Action>();
+        var checks = new List<Func<bool>>();
 
-        void Apply(Func<string> get, Action<string> set, Func<string?, string> normalize)
+        void Apply(Func<string> get, Action<string> set, Func<string?, string> normalize, Func<bool>? attached = null)
         {
             var before = get();
             var after = normalize(before);
             if (after == before) return;
             set(after);
             undoSteps.Add(() => set(before));
+            checks.Add(() => (attached?.Invoke() ?? true) && get() == after);
         }
 
         Apply(() => TableName, v => TableName = v, TextCleanup.NormalizeGeneralText);
         foreach (var set in ResultSets)
         {
-            Apply(() => set.Name, v => set.Name = v, TextCleanup.NormalizeGeneralText);
+            Apply(() => set.Name, v => set.Name = v, TextCleanup.NormalizeGeneralText, () => ResultSets.Contains(set));
             foreach (var row in set.Rows)
             {
-                Apply(() => row.RangeText, v => row.RangeText = v, TextCleanup.NormalizeRangeText);
+                bool Attached() => ResultSets.Contains(set) && set.Rows.Contains(row);
+                Apply(() => row.RangeText, v => row.RangeText = v, TextCleanup.NormalizeRangeText, Attached);
                 // Result text carries formatting: it follows the characters Normalize keeps, and Undo restores it exactly.
                 var (text, styles) = (row.Text, row.Styles);
                 var normalized = TextCleanup.NormalizeGeneralText(text);
                 if (normalized != text)
                 {
                     row.ReplaceText(normalized);
+                    var cleaned = (row.Text, row.Styles);
                     undoSteps.Add(() => row.Restore(text, styles));
+                    checks.Add(() => Attached() && (row.Text, row.Styles).Equals(cleaned));
                 }
             }
         }
 
         if (undoSteps.Count == 0) { CleanupMessage = "Nothing needed normalizing."; return; }
 
-        SetUndoCleanup(() => { for (var i = undoSteps.Count - 1; i >= 0; i--) undoSteps[i](); });
+        SetUndoCleanup(() => { for (var i = undoSteps.Count - 1; i >= 0; i--) undoSteps[i](); }, () => checks.All(check => check()));
         CleanupMessage = $"Normalized {undoSteps.Count} {(undoSteps.Count == 1 ? "field" : "fields")}.";
     }
 
-    private void SetUndoCleanup(Action undo)
+    private void SetUndoCleanup(Action undo, Func<bool> isSafe)
     {
-        _undoCleanup = undo;
+        _undoCleanup = (undo, isSafe);
         Raise(nameof(CanUndoCleanup));
+    }
+
+    private void ValidateCleanupUndo()
+    {
+        if (_undoCleanup is not { } undo || undo.IsSafe()) return;
+        _undoCleanup = null;
+        Raise(nameof(CanUndoCleanup));
+        CleanupMessage = "Undo Last Cleanup is unavailable after changes to the affected content.";
     }
 
     private void UndoCleanup()
     {
-        var undo = _undoCleanup;
-        if (undo is null) return;
+        ValidateCleanupUndo();
+        if (_undoCleanup is not { } undo) return;
         _undoCleanup = null;
-        undo();
+        undo.Run();
         Raise(nameof(CanUndoCleanup));
         CleanupMessage = "Undone.";
         Refresh();
@@ -926,9 +993,9 @@ public sealed class ReviewViewModel : ObservableObject
     /// </summary>
     private void ApplyPastedRows(bool replace)
     {
+        if (!CanApplyPaste() || PasteDestination is not { } set) return;
         DiceExpression? dice = DiceExpression.TryParse(DiceText, out var parsed) ? parsed : null;
         var result = TableTextParser.ParseRows(PasteRowsText, dice);
-        var set = SelectedResultSet;
 
         // Issues that are not about a particular row (unrecognized lines) join the table-level notes.
         _draft.Issues.AddRange(result.Issues.Where(i => i.Target != ParseIssueTarget.Entry && i.Code != ParseIssueCode.NoEntries));
@@ -944,7 +1011,7 @@ public sealed class ReviewViewModel : ObservableObject
         {
             set.Draft.Entries.Clear();
             set.Rows.Clear();
-            SelectedRow = null;
+            if (SelectedRow is not null && !ResultSets.Any(s => s.Rows.Contains(SelectedRow))) SelectedRow = null;
         }
 
         for (var i = 0; i < result.Entries.Count; i++)
@@ -968,8 +1035,15 @@ public sealed class ReviewViewModel : ObservableObject
     private ResultSetEditorViewModel NewEditor(ResultSetDraft draft, int position) =>
         new(draft, position, Refresh, AddRow, IsReviewEditable);
 
-    private EntryRowViewModel NewRow(EntryDraft entry, int number, IReadOnlyList<ParseIssue> issues) =>
-        new(entry, number, issues, _linkChoices, Refresh, DeleteRow, IsReviewEditable);
+    private EntryRowViewModel NewRow(EntryDraft entry, int number, IReadOnlyList<ParseIssue> issues)
+    {
+        var row = new EntryRowViewModel(entry, number, issues, _linkChoices, Refresh, DeleteRow, IsReviewEditable);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(EntryRowViewModel.Styles)) ValidateCleanupUndo();
+        };
+        return row;
+    }
 
     private void AddResultSet()
     {
@@ -986,16 +1060,19 @@ public sealed class ReviewViewModel : ObservableObject
         Refresh();
     }
 
-    private void DeleteSelectedResultSet()
-    {
-        if (ResultSets.Count <= 1) return; // a table always keeps at least one result set
+    private bool CanDeleteResultSet(ResultSetEditorViewModel set) => IsReviewEditable && ResultSets.Count > 1 && ResultSets.Contains(set);
 
-        var index = ResultSets.IndexOf(_selectedResultSet);
-        _draft.ResultSets.Remove(_selectedResultSet.Draft);
+    private void DeleteResultSet(ResultSetEditorViewModel set)
+    {
+        if (!CanDeleteResultSet(set)) return;
+
+        var index = ResultSets.IndexOf(set);
+        _draft.ResultSets.Remove(set.Draft);
+        if (ReferenceEquals(PasteDestination, set)) PasteDestination = null;
+        if (SelectedRow is { } row && set.Rows.Contains(row)) SelectedRow = null;
         ResultSets.RemoveAt(index);
         for (var i = 0; i < ResultSets.Count; i++) ResultSets[i].Position = i + 1;
-        SelectedRow = null;
-        SelectedResultSet = ResultSets[Math.Min(index, ResultSets.Count - 1)];
+        if (ReferenceEquals(SelectedResultSet, set)) SelectedResultSet = ResultSets[Math.Min(index, ResultSets.Count - 1)];
         Refresh();
     }
 
@@ -1064,6 +1141,7 @@ public sealed class ReviewViewModel : ObservableObject
 
     private void Refresh()
     {
+        ValidateCleanupUndo();
         DiceExpression? dice = DiceExpression.TryParse(DiceText, out var parsed) ? parsed : null;
 
         // Parser issues about the table as a whole stay visible, but drop ones the user has since fixed.
@@ -1179,6 +1257,8 @@ public sealed class ReviewViewModel : ObservableObject
         CopyMessage = ""; // a copy describes the table as it was; after an edit it no longer does
         FormatMessage = "";
         Raise(nameof(ShowCopyResultSetChoice));
+        Raise(nameof(ShowResultSetTabs));
+        Raise(nameof(ResultSetNameLabel));
 
         Blockers.Clear();
         var canBuild = _draft.TryBuildTable(_collection.Id, out _, out var errors);

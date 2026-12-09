@@ -149,7 +149,7 @@ public class ReviewEditingTests
         Assert.Equal("Result set 5", review.SelectedResultSet.DisplayName);
 
         review.SelectedResultSet = review.ResultSets[1]; // Noise
-        review.DeleteResultSetCommand.Execute(null);
+        review.DeleteResultSetCommand.Execute(review.SelectedResultSet);
 
         Assert.Equal(["Ambient", "General Feature", "", ""], review.ResultSets.Select(s => s.Name).ToArray());
         Assert.Equal(["Ambient", "General Feature", "Result set 3", "Result set 4"], review.ResultSets.Select(s => s.DisplayName).ToArray());
@@ -157,12 +157,12 @@ public class ReviewEditingTests
 
         while (review.ResultSets.Count > 1)
         {
-            Assert.True(review.DeleteResultSetCommand.CanExecute(null));
-            review.DeleteResultSetCommand.Execute(null);
+            Assert.True(review.DeleteResultSetCommand.CanExecute(review.SelectedResultSet));
+            review.DeleteResultSetCommand.Execute(review.SelectedResultSet);
         }
 
-        Assert.False(review.DeleteResultSetCommand.CanExecute(null));
-        review.DeleteResultSetCommand.Execute(null); // does nothing rather than leave a table without sets
+        Assert.False(review.DeleteResultSetCommand.CanExecute(review.SelectedResultSet));
+        review.DeleteResultSetCommand.Execute(review.SelectedResultSet); // does nothing rather than leave a table without sets
         Assert.Single(review.ResultSets);
         Assert.NotNull(review.SelectedResultSet);
         Assert.True(review.CanSave);

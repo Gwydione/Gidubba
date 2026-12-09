@@ -855,7 +855,10 @@ public sealed class MainViewModel : ObservableObject
                 proposal.ClampResultsToRange = draft.ClampResultsToRange;
                 proposal.IsManualSelection = draft.IsManualSelection;
                 Current = new ReviewViewModel(proposal, collection, _db, OnSaved, () => Current = original, _copyText,
-                    acceptSplit: () => Current = new ReviewViewModel(proposal, collection, _db, OnSaved, CancelNewTable, _copyText),
+                    acceptSplit: () => Current = new ReviewViewModel(proposal, collection, _db, OnSaved, CancelNewTable, _copyText)
+                    {
+                        PasteRowsText = original!.PasteRowsText, // the new columns are different sets, so require a new destination
+                    },
                     keepOriginal: () => Current = original);
             }
         }

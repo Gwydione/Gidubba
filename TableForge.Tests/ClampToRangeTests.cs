@@ -655,7 +655,12 @@ public class ClampToRangeViewTests
         db.SaveTable(Fixtures.Table(DiceExpression.Parse("d66"), (11, 66, "Anything")).Also(t => { t.Name = "Names"; t.CollectionId = c.Id; }));
     });
 
-    private static CheckBox ClampBox(UiHarness ui) => ui.One<CheckBox>(c => c.Name == "ClampBox");
+    private static CheckBox ClampBox(UiHarness ui)
+    {
+        ui.One<Expander>(e => e.Name == "TableOptions").IsExpanded = true;
+        ui.Layout();
+        return ui.One<CheckBox>(c => c.Name == "ClampBox");
+    }
 
     private static void SetClamp(UiHarness ui, string table, bool on)
     {
@@ -728,7 +733,21 @@ public class ClampToRangeViewTests
             Assert.True(box.IsVisible);
             Assert.False(box.IsEnabled);
             Assert.False(box.IsChecked);
-            Assert.Contains(ui.Texts(), t => t.Text == TableClamp.D66Message);
+            var note = ui.One<TextBlock>(t => t.Name == "ClampUnavailableText");
+            Assert.True(note.IsVisible);
+            Assert.Equal(TableClamp.D66Message, note.Text);
+            Assert.Same(note.FindResource("InfoText"), note.Foreground);
+
+            SetClamp(ui, "Encounters", on: true);
+            ui.Click("Edit table");
+            var review = Assert.IsType<ReviewViewModel>(ui.Main.Current);
+            review.DiceText = "d66";
+            ui.Layout();
+            var warning = ui.One<TextBlock>(t => t.Name == "ClampUnavailableText");
+            Assert.False(ui.One<Expander>(e => e.Name == "TableOptions").IsExpanded);
+            Assert.True(warning.IsVisible);
+            Assert.Contains("Clamp will be off when this table is saved.", warning.Text);
+            Assert.Same(warning.FindResource("WarningText"), warning.Foreground);
         });
     }
 }

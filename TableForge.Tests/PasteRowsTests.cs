@@ -82,6 +82,62 @@ public class PasteRowsTests
 
     // ---- paste rows into the selected result set ----------------------------------------------
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Aligned_paste_keeps_its_destination_when_focus_moves_and_the_set_is_renamed(bool replace)
+    {
+        var (temp, db, main, _) = Start();
+        using var _1 = temp; using var _2 = db;
+        var review = Import(main, "Signals\nd6\nRoll\tPlace\tSound\n1-3 Hill\tBell\n4-6 Shore\tWhistle");
+        Assert.True(review.IsAligned);
+        var other = review.ResultSets[0];
+        var target = review.ResultSets[1];
+        review.TogglePasteRowsCommand.Execute(null);
+        review.PasteDestination = target;
+        target.Name = other.Name;
+        var untouched = Snapshot(other);
+        review.SelectedRow = other.Rows[0];
+        Assert.Same(other, review.SelectedResultSet);
+        Assert.Equal("Result set 2 — Place", review.PasteDestination!.QualifiedName);
+        review.PasteRowsText = replace ? "1-2 Drum\n3-6 Horn" : "7 Horn";
+
+        (replace ? review.ReplacePastedRowsCommand : review.AppendPastedRowsCommand).Execute(null);
+
+        Assert.Equal(untouched, Snapshot(other));
+        Assert.Equal(replace ? new[] { "1-2|Drum", "3-6|Horn" } : ["1-3|Bell", "4-6|Whistle", "7|Horn"], Snapshot(target));
+        Assert.False(review.IsAligned);
+        Assert.Same(target, review.PasteDestination);
+    }
+
+    [Fact]
+    public void Deleting_preceding_and_target_sets_renumbers_the_destination_then_requires_a_new_one()
+    {
+        var (temp, db, main, _) = Start();
+        using var _1 = temp; using var _2 = db;
+        var review = Import(main, MultiSetParserTests.RoomFeatures);
+        var target = review.ResultSets[2];
+        var remaining = review.ResultSets[0];
+        review.TogglePasteRowsCommand.Execute(null);
+        review.PasteDestination = target;
+        review.PasteRowsText = "1-100 New";
+        review.DeleteResultSetCommand.Execute(review.ResultSets[1]);
+        Assert.Equal("Result set 2 — General Feature", review.PasteDestination!.QualifiedName);
+        review.TogglePasteRowsCommand.Execute(null);
+        Assert.True(review.HasClosedPasteRowsText);
+        review.DeleteResultSetCommand.Execute(target);
+        review.TogglePasteRowsCommand.Execute(null);
+
+        Assert.Null(review.PasteDestination);
+        Assert.False(review.ReplacePastedRowsCommand.CanExecute(null));
+        review.ReplacePastedRowsCommand.Execute(null);
+        Assert.Equal("1-100 New", review.PasteRowsText);
+        Assert.NotEmpty(remaining.Rows);
+        review.PasteDestination = remaining;
+        review.ReplacePastedRowsCommand.Execute(null);
+        Assert.Equal("New", Assert.Single(remaining.Rows).Text);
+    }
+
     [Fact]
     public void Rows_pasted_into_the_selected_set_are_appended_and_nothing_else_changes()
     {
@@ -120,6 +176,7 @@ public class PasteRowsTests
         var ambientBefore = Snapshot(review.ResultSets[0]);
 
         review.SelectedResultSet = review.ResultSets[1];
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "01-50 Quiet\n51-00 Loud";
         review.ReplacePastedRowsCommand.Execute(null);
 
@@ -143,6 +200,7 @@ public class PasteRowsTests
         var review = Import(main, MultiSetParserTests.RoomFeatures);
         var before = Snapshot(review.ResultSets[0]);
 
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "hello there\nnot a row";
         review.ReplacePastedRowsCommand.Execute(null);   // even "replace" must not wipe rows when nothing was understood
 
@@ -163,6 +221,7 @@ public class PasteRowsTests
         review.ResultSets[1].Rows[4].DeleteCommand.Execute(null);
         review.SelectedResultSet = review.ResultSets[1];
 
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "D6 SOMETHING ELSE\nNEW SECTION\n72-80 Faint\n81-00 Loud";
         review.AppendPastedRowsCommand.Execute(null);
 
@@ -180,6 +239,7 @@ public class PasteRowsTests
         review.ResultSets[1].Rows[4].DeleteCommand.Execute(null); // make room so validation stays quiet
         review.SelectedResultSet = review.ResultSets[1];
 
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "72-80 Faint\nsinging\n81-00 Wail";
         review.AppendPastedRowsCommand.Execute(null);
 
@@ -197,6 +257,7 @@ public class PasteRowsTests
         var (temp, db, main, _) = Start();
         using var _1 = temp; using var _2 = db;
         var review = Import(main, "d100 Names\n01-50 Ash");
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "51-75 Kel        76-00 Lor";
 
         review.AppendPastedRowsCommand.Execute(null);
@@ -214,6 +275,7 @@ public class PasteRowsTests
 
         Assert.False(review.AppendPastedRowsCommand.CanExecute(null));
         Assert.False(review.ReplacePastedRowsCommand.CanExecute(null));
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "  \n ";
         Assert.False(review.AppendPastedRowsCommand.CanExecute(null));
         review.PasteRowsText = "7 x";
@@ -231,11 +293,13 @@ public class PasteRowsTests
 
         review.AddResultSetCommand.Execute(null);
         review.SelectedResultSet.Name = "Noise";
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = NoiseColumn;
         review.ReplacePastedRowsCommand.Execute(null);
 
         review.AddResultSetCommand.Execute(null);
         review.SelectedResultSet.Name = "General Feature";
+        review.PasteDestination = review.SelectedResultSet;
         review.PasteRowsText = "01-40 Cracked stone walls\n41-67 Broken furniture\n68-69 Grated floors reveal dozens of people below\n70-00 Carved pillars";
         review.ReplacePastedRowsCommand.Execute(null);
 

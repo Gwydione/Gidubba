@@ -139,11 +139,11 @@ public class TableDescriptionViewTests
             Assert.Equal(TextWrapping.Wrap, box.TextWrapping);
             Assert.Equal(TableDescription.MaxLength, box.MaxLength);
             Assert.Equal("Table description", AutomationProperties.GetName(box));
-            Assert.InRange(box.ActualHeight, 50, 80);                                                    // about three lines
+            Assert.InRange(box.ActualHeight, 36, 48); // about two lines
 
             var name = ui.One<TextBox>(t => t.Name == "NameBox");
-            var clamp = ui.One<CheckBox>(c => c.Name == "ClampBox");
-            Assert.True(Top(ui, name) < Top(ui, box) && Top(ui, box) < Top(ui, clamp));
+            var options = ui.One<Expander>(e => e.Name == "TableOptions");
+            Assert.True(Top(ui, name) < Top(ui, box) && Top(ui, box) < Top(ui, options));
         });
     }
 

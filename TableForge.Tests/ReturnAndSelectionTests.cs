@@ -750,65 +750,60 @@ public class ReturnAndSelectionViewTests
             void AboveRows(string rowsList)
             {
                 var rows = BoundsIn(ui.All<ItemsControl>().Single(i => i.Name == rowsList && i.IsVisible), ui.Window);
-                foreach (var name in new[] { "Mark All Unique", "Clear Unique" })
-                    Assert.True(BoundsIn(ui.One<Button>(b => b.IsVisible && b.Content as string == name), ui.Window).Bottom <= rows.Top,
-                        $"'{name}' should be above {rowsList}");
-                AfterClearFormatting(ui);
+                var menu = ui.One<Button>(b => b.Name == "UniqueMenuButton");
+                Assert.True(BoundsIn(menu, ui.Window).Bottom <= rows.Top);
             }
 
             Assert.True(review.IsAligned);
             AboveRows("AlignedRowsList");
-            ui.Click("Mark All Unique");
+            ui.ChooseEditorAction("Unique ▾", "Mark All Unique in every set");
             Assert.All(review.ResultSets.SelectMany(s => s.Rows), r => Assert.True(r.IsUnique));     // every set, as before
 
             review.ResultSets[0].Rows[0].RangeText = "1-2";                                         // no longer aligned
             ui.Layout();
             Assert.False(review.IsAligned);
             AboveRows("RowsList");
-            ui.Click("Clear Unique");
+            ui.ChooseEditorAction("Unique ▾", "Clear Unique in this set");
             Assert.All(review.SelectedResultSet.Rows, r => Assert.False(r.IsUnique));                // just this set, as before
             Assert.Contains(review.ResultSets.Where(s => s != review.SelectedResultSet).SelectMany(s => s.Rows), r => r.IsUnique);
         });
     }
 
-    /// <summary>
-    /// The Unique group comes right after Clear Formatting on the formatting toolbar, a little apart, and fits inside the editor pane:
-    /// on the same line when there is room, otherwise wrapped onto the next line rather than clipped. Returns whether it shared the line.
-    /// </summary>
-    private static bool AfterClearFormatting(UiHarness ui)
-    {
-        var clear = BoundsIn(ui.One<Button>(b => b.Name == "ClearFormattingButton"), ui.Window);
-        var group = ui.One<StackPanel>(p => p.Name == "UniqueBulkBar");
-        var bar = ui.One<WrapPanel>(p => p.Name == "FormattingBar");
-        var groupBounds = BoundsIn(group, ui.Window);
-        var barBounds = BoundsIn(bar, ui.Window);
-        var pane = BoundsIn((FrameworkElement)VisualTreeHelper.GetParent(bar), ui.Window);
-        Assert.Same(bar, VisualTreeHelper.GetParent(group));
-        Assert.Equal(bar.Children.IndexOf(ui.One<Button>(b => b.Name == "ClearFormattingButton")) + 1, bar.Children.IndexOf(group));
-        var sameLine = groupBounds.Top < clear.Bottom;
-        if (sameLine) Assert.InRange(groupBounds.Left - clear.Right, 8, 30);
-        else Assert.InRange(groupBounds.Left - barBounds.Left, 0, 30);
-        foreach (var button in ui.All<Button>().Where(b => b.IsVisible && group.IsAncestorOf(b)))
-            Assert.True(BoundsIn(button, ui.Window).Right <= pane.Right + 1, $"'{button.Content}' is clipped by the editor pane: {BoundsIn(button, ui.Window)} vs {pane}");
-        return sameLine;
-    }
-
     [Theory]
-    [InlineData(1000, 640, false)]
-    [InlineData(1366, 768, true)]
-    [InlineData(1920, 1080, true)]
-    public void The_Unique_group_follows_Clear_Formatting_and_is_never_clipped(int width, int height, bool sameLine)
+    [InlineData(1000, 640)]
+    [InlineData(1180, 870)]
+    public void Editing_toolbar_controls_fit_and_menus_are_keyboard_reachable(int width, int height)
     {
         Sta.Run(() =>
         {
             using var ui = new UiHarness(1, (db, c) => db.SaveTable(Fixtures.ScavengedItems(c.Id)));
             ui.Window.Width = width;
             ui.Window.Height = height;
-            ui.Layout();
             ui.SelectTable("Scavenged Items");
             ui.Click("Edit table");
-            ui.Layout();
-            Assert.Equal(sameLine, AfterClearFormatting(ui));
+            var bar = ui.One<WrapPanel>(p => p.Name == "FormattingBar");
+            var editor = ui.One<TableForge.Views.ReviewView>(_ => true);
+            var bounds = BoundsIn(editor, ui.Window);
+            foreach (var button in ui.All<Button>().Where(b => b.IsVisible && bar.IsAncestorOf(b)))
+            {
+                var item = BoundsIn(button, ui.Window);
+                Assert.True(item.Left >= bounds.Left - 1 && item.Top >= bounds.Top - 1
+                    && item.Right <= bounds.Right + 1 && item.Right <= ui.Window.ActualWidth + 1
+                    && item.Bottom <= bounds.Bottom + 1 && item.Bottom <= ui.Window.ActualHeight + 1,
+                    $"{button.Content} is outside the available editor bounds: {item} in {bounds}.");
+            }
+
+            var cleanup = ui.One<Button>(b => b.Name == "CleanupMenuButton");
+            Assert.True(cleanup.IsTabStop && cleanup.Focusable);
+            cleanup.Focus();
+            ui.Press(cleanup, Key.Down, until: () => cleanup.ContextMenu.IsOpen);
+            Assert.True(cleanup.ContextMenu.IsOpen);
+            var menu = cleanup.ContextMenu.Items.OfType<MenuItem>().ToArray();
+            Assert.Equal("Ctrl+J", menu.Single(i => Equals(i.Header, "Join With Previous Row")).InputGestureText);
+            Assert.False(menu.Single(i => Equals(i.Header, "Undo Last Cleanup")).IsEnabled);
+            ui.Press(cleanup.ContextMenu, Key.Escape, until: () => !cleanup.ContextMenu.IsOpen);
+            Assert.False(cleanup.ContextMenu.IsOpen);
+            Assert.Same(cleanup, ui.Focused);
         });
     }
 }

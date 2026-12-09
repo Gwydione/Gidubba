@@ -93,7 +93,7 @@ public class AlignedReviewViewTests
             var review = (ReviewViewModel)ui.Main.Current!;
             Assert.False(review.IsAligned);
             Assert.Empty(review.AlignedRows);
-            Assert.True(Tabs(ui).IsVisible);
+            Assert.False(Tabs(ui).IsVisible);
             Assert.True(PerSetRows(ui).IsVisible);
             Assert.False(AlignedRows(ui).IsVisible);
             Assert.Equal(8, PerSetRows(ui).Items.Count);

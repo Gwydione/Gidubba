@@ -132,9 +132,23 @@ internal sealed class UiHarness : IDisposable
 
     public void ChooseCollectionAction(string header) => ChooseMenuItem(OpenCollectionMenu(), header);
 
-    private void ChooseMenuItem(ContextMenu menu, string header)
+    public void ChooseEditorAction(string menu, string header, string? destination = null)
+    {
+        var button = One<Button>(b => b.IsVisible && Equals(b.Content, menu));
+        Click(menu);
+        Assert.True(button.ContextMenu.IsOpen);
+        ChooseMenuItem(button.ContextMenu, header, destination);
+    }
+
+    private void ChooseMenuItem(ContextMenu menu, string header, string? destination = null)
     {
         var item = menu.Items.OfType<MenuItem>().Single(i => i.Header as string == header);
+        if (destination is not null)
+        {
+            item.IsSubmenuOpen = true;
+            Layout();
+            item = item.Items.OfType<MenuItem>().Single(i => Equals(i.Header, destination));
+        }
         Assert.True(item.IsEnabled, $"'{header}' should be enabled");
         ((IInvokeProvider)new MenuItemAutomationPeer(item).GetPattern(PatternInterface.Invoke)).Invoke();
         Layout();
@@ -324,7 +338,7 @@ public class LinkedViewTests
             var noiseLinkChoices = ui.All<ComboBox>().First(c => rows.IsAncestorOf(c)).Items.Cast<LinkChoice>().Select(c => c.Label).ToArray();
             Assert.Equal(["(no link)", "Unresolved name…", "Room Features", "Scavenged Items", "Scavenging"], noiseLinkChoices);
 
-            ui.Click("Add result set");
+            ui.ChooseEditorAction("Result sets ▾", "Add result set");
             Assert.Equal(4, tabs.Items.Count);
             Assert.Single(rows.Items);
             ui.One<TextBox>(t => t.Name == "SetNameBox").Text = "Lighting";
@@ -336,8 +350,11 @@ public class LinkedViewTests
             Assert.Contains(ui.Texts(), t => t.Text.Contains("Lighting: Row 2 includes 101"));   // validation reported under the set's name
             Assert.Contains(ui.All<TextBlock>(), t => t.Name == "NotesText" && t.IsVisible);     // and attached to the row
 
-            ui.Click("Delete result set");
+            tabs.SelectedIndex = 0;
+            ui.Layout();
+            ui.ChooseEditorAction("Result sets ▾", "Delete result set", "Result set 4 — Lighting");
             Assert.Equal(3, tabs.Items.Count);
+            Assert.Equal("Ambient", ((ResultSetEditorViewModel)tabs.SelectedItem).Name);
             Assert.DoesNotContain(ui.Texts(), t => t.Text.Contains("Lighting"));
             Assert.True(ui.One<Button>(b => b.Content as string == "Save Table").IsEnabled);
         });

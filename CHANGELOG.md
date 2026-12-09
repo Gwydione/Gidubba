@@ -28,6 +28,10 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
   continue." until it is rolled, and each of several rolls from one **Roll** has a light green line. A followed link
   reads "→ Table"; one not followed says so. Collapse the header to browse the entries; **Roll** or a valid entered
   result opens it again. **Copy Complete Result** now works for a single roll too.
+- **Simpler table editing.** Review and Edit group result-set, bulk Unique and cleanup actions into menus. Collapsed
+  **Table Options** shows which settings are active, and result text fills the available width. **Paste rows…** lets
+  you choose which result set to append to or replace, including in side-by-side tables. Cleanup undo stays available
+  while it can safely restore the affected content.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

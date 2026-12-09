@@ -3,6 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:TableForge.Views">
     <UserControl.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="PrimaryActionResources.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <SolidColorBrush x:Key="InfoBrush" Color="#EAF1FB" />
         <SolidColorBrush x:Key="InfoText" Color="#3A5573" />
         <SolidColorBrush x:Key="WarningBrush" Color="#FFF4D6" />
@@ -10,6 +14,16 @@
         <SolidColorBrush x:Key="WarningText" Color="#7A5200" />
         <SolidColorBrush x:Key="ErrorText" Color="#A00000" />
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <GridLength x:Key="LinkColumnWidth">148</GridLength>
+        <Style x:Key="EditorStatus" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="#555" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <!-- Aligned columns share the width left after the row number (34), range (84) and delete button (32); each column also
              takes its 4 px left margin. -->
         <views:AlignedColumnWidth x:Key="AlignedWidth" Fixed="150" Gap="4" />
@@ -34,6 +48,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+      </ResourceDictionary>
     </UserControl.Resources>
 
     <UserControl.InputBindings>
@@ -58,7 +73,7 @@
             <Run Text="{Binding HeadingTitle, Mode=OneWay}" /><Run Text="{Binding HeadingDetail, Mode=OneWay}" Foreground="#666" FontSize="14" FontWeight="Normal" />
         </TextBlock>
 
-        <StackPanel Grid.Row="1" Margin="0,10,0,10" IsEnabled="{Binding IsReviewEditable}">
+        <StackPanel Grid.Row="1" Margin="0,6,0,6" IsEnabled="{Binding IsReviewEditable}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -82,40 +97,98 @@
             <!-- Optional plain-text notes on when or how to use the table, shown under its dice while rolling. Never parsed from the paste. -->
             <TextBlock Text="Description (optional)" Foreground="#555" Margin="0,8,0,0" />
             <TextBox x:Name="DescriptionBox" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Padding="4"
-                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="62" MaxLength="2000"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="43" MaxLength="2000"
                      AutomationProperties.Name="Table description"
                      ToolTip="Plain text shown under the table's dice while rolling, for example when to roll it. Up to 2,000 characters." />
-            <!-- Per-table Clamp to Range. Off by default; unavailable (with the reason beside it) for d66 or result sets with different ranges. -->
-            <WrapPanel Margin="0,8,0,0">
-                <CheckBox x:Name="ClampBox" Content="Clamp out-of-range rolls to table range" VerticalAlignment="Center"
-                          IsChecked="{Binding ClampResultsToRange}" IsEnabled="{Binding IsClampAvailable}"
-                          ToolTip="Results below the table minimum use the minimum; results above the maximum use the maximum."
-                          ToolTipService.ShowOnDisabled="True" />
-                <TextBlock x:Name="ClampUnavailableText" Text="{Binding ClampUnavailableNote}" Foreground="#777" Margin="10,0,0,0"
-                           VerticalAlignment="Center" TextWrapping="Wrap"
-                           Visibility="{Binding HasClampUnavailableNote, Converter={StaticResource BoolToVis}}" />
-            </WrapPanel>
-            <!-- Per-table Manual-selection table. Off by default. Auto-follow opens such a table without rolling it. -->
-            <CheckBox x:Name="ManualSelectionBox" Content="Manual-selection table" Margin="0,6,0,0" HorizontalAlignment="Left"
-                      IsChecked="{Binding IsManualSelection}"
-                      ToolTip="You choose this table's result rather than roll it. Auto-follow opens it without rolling and waits for your choice." />
+            <Expander x:Name="TableOptions" Header="{Binding TableOptionsHeading}"
+                      AutomationProperties.Name="{Binding TableOptionsHeading}" Margin="0,4,0,0">
+                <WrapPanel Margin="20,2,0,2">
+                    <CheckBox x:Name="ClampBox" Content="Clamp out-of-range rolls to table range"
+                              IsChecked="{Binding ClampResultsToRange}" IsEnabled="{Binding IsClampAvailable}"
+                              Margin="0,0,12,2" ToolTipService.ShowOnDisabled="True"
+                              ToolTip="Results below the table minimum use the minimum; results above the maximum use the maximum." />
+                    <CheckBox x:Name="ManualSelectionBox" Content="Manual-selection table" Margin="0,0,0,2"
+                              IsChecked="{Binding IsManualSelection}"
+                              ToolTip="You choose this table's result. Auto-follow opens it and waits for your choice." />
+                </WrapPanel>
+            </Expander>
+            <TextBlock x:Name="ClampUnavailableText" Text="{Binding ClampUnavailableNote}"
+                       TextWrapping="Wrap" Visibility="{Binding HasClampUnavailableNote, Converter={StaticResource BoolToVis}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{StaticResource InfoText}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WillDisableClamp}" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource WarningText}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
 
-        <!-- Result set selector: each set has its own name and its own independently ranged rows. -->
-        <DockPanel Grid.Row="2" Margin="0,0,0,8" IsEnabled="{Binding IsReviewEditable}">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                <Button Content="Add result set" Padding="10,3" Command="{Binding AddResultSetCommand}" />
-                <Button Content="Delete result set" Padding="10,3" Margin="6,0,0,0" Command="{Binding DeleteResultSetCommand}"
-                        ToolTip="A table always keeps at least one result set." />
-            </StackPanel>
-            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="#555" Margin="6,2"
-                       Text="One roll, shown as columns below — Difficulty, Modifier, etc."
-                       Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
-            <!-- Hidden while the result sets are shown as one aligned multi-column table below: there is nothing to
-                 switch between when every set is visible at once. Add/Delete result set stay available either way. -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,5">
+            <WrapPanel x:Name="FormattingBar" Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
+                <Button x:Name="ResultSetsMenuButton" Content="Result sets ▾" Padding="8,3" Margin="0,0,6,3"
+                        AutomationProperties.Name="Result sets" Click="OnEditorMenuClick" KeyDown="OnEditorMenuKeyDown">
+                    <Button.ContextMenu>
+                        <ContextMenu Placement="Bottom" Opened="OnResultSetMenuOpened"
+                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Add result set" Command="{Binding AddResultSetCommand}" />
+                            <MenuItem x:Name="DeleteResultSetMenu" Header="Delete result set"
+                                      ToolTip="A table always keeps at least one result set." />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button x:Name="PasteRowsToggle" Content="Paste rows…" Padding="8,3" Margin="0,0,6,3"
+                        Command="{Binding TogglePasteRowsCommand}" ToolTip="Paste copied rows into one result set" />
+                <TextBlock Text="Unapplied rows" Foreground="{StaticResource WarningText}" VerticalAlignment="Center" Margin="0,0,8,3"
+                           Visibility="{Binding HasClosedPasteRowsText, Converter={StaticResource BoolToVis}}" />
+                <Button x:Name="UniqueMenuButton" Content="Unique ▾" Padding="8,3" Margin="0,0,6,3"
+                        AutomationProperties.Name="Bulk Unique actions" ToolTip="Bulk Unique actions. Ctrl+U toggles the selected row."
+                        Click="OnEditorMenuClick" KeyDown="OnEditorMenuKeyDown">
+                    <Button.ContextMenu>
+                        <ContextMenu Placement="Bottom" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Mark All Unique in this set" Command="{Binding MarkAllUniqueCommand}"
+                                      Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}" />
+                            <MenuItem Header="Clear Unique in this set" Command="{Binding ClearUniqueCommand}"
+                                      Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}" />
+                            <MenuItem Header="Mark All Unique in every set" Command="{Binding MarkAllUniqueCommand}"
+                                      Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
+                            <MenuItem Header="Clear Unique in every set" Command="{Binding ClearUniqueCommand}"
+                                      Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Button x:Name="CleanupMenuButton" Content="Cleanup ▾" Padding="8,3" Margin="0,0,10,3"
+                        AutomationProperties.Name="Cleanup" Click="OnEditorMenuClick" KeyDown="OnEditorMenuKeyDown">
+                    <Button.ContextMenu>
+                        <ContextMenu Placement="Bottom" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Join With Previous Row" InputGestureText="Ctrl+J" Command="{Binding JoinWithPreviousRowCommand}"
+                                      ToolTip="Join the selected continuation row into the row above it in the same set." />
+                            <MenuItem Header="Dehyphenate Selected Row" Command="{Binding DehyphenateSelectedCommand}"
+                                      ToolTip="Remove a PDF line-wrap hyphen from the selected row." />
+                            <MenuItem Header="Remove Empty Rows in this set" Command="{Binding RemoveEmptyRowsCommand}" />
+                            <MenuItem Header="Normalize Text across the table" Command="{Binding NormalizeTextCommand}"
+                                      ToolTip="Fix non-breaking spaces, repeated whitespace and fi/fl ligatures." />
+                            <Separator />
+                            <MenuItem Header="Undo Last Cleanup" Command="{Binding UndoCleanupCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                    <Button x:Name="BoldButton" Content="B" FontWeight="Bold" Width="28" Padding="0,3" Focusable="False" IsTabStop="False"
+                            Click="OnBoldClick" AutomationProperties.Name="Bold" ToolTip="Bold selected result text (Ctrl+B)" />
+                    <Button x:Name="ItalicButton" Content="I" FontStyle="Italic" Width="28" Padding="0,3" Margin="4,0,0,0" Focusable="False" IsTabStop="False"
+                            Click="OnItalicClick" AutomationProperties.Name="Italic" ToolTip="Italicize selected result text (Ctrl+I)" />
+                    <Button x:Name="ClearFormattingButton" Content="Clear Formatting" Padding="8,3" Margin="4,0,0,0" Focusable="False" IsTabStop="False"
+                            Click="OnClearFormattingClick" ToolTip="Clear formatting from selected result text (Ctrl+Space)" />
+                </StackPanel>
+            </WrapPanel>
             <ListBox x:Name="ResultSetTabs" ItemsSource="{Binding ResultSets}" SelectedItem="{Binding SelectedResultSet}"
                      BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                     Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     Visibility="{Binding ShowResultSetTabs, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding IsReviewEditable}">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
@@ -129,7 +202,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </DockPanel>
+        </StackPanel>
 
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
@@ -161,87 +234,60 @@
             <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" Background="Transparent"
                           Visibility="{Binding HasSourceText, Converter={StaticResource BoolToVis}}" />
 
-            <DockPanel Grid.Column="2">
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Result set name" Foreground="#555" />
-                        <TextBox x:Name="SetNameBox" Text="{Binding SelectedResultSet.Name, UpdateSourceTrigger=PropertyChanged}" Padding="3"
-                                 ToolTip="For example: Ambient, Noise, General Feature" />
-                    </StackPanel>
-                    <Button x:Name="PasteRowsToggle" Grid.Column="1" Content="Paste rows into this set…" VerticalAlignment="Bottom" Margin="8,0,0,0" Padding="10,3"
-                            Command="{Binding TogglePasteRowsCommand}"
-                            ToolTip="Add copied rows to the selected result set only" />
-                </Grid>
-
-                <!-- Bold/italic for the words selected in a row's result text. The buttons never take focus, so the selection
-                     they act on stays exactly where it is; Ctrl+B, Ctrl+I and Ctrl+Space do the same from the keyboard. -->
-                <WrapPanel x:Name="FormattingBar" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6"
-                           Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="Selected result text:" Foreground="#555" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <Button x:Name="BoldButton" Content="B" FontWeight="Bold" Width="28" Padding="0,3" Focusable="False" IsTabStop="False"
-                            Click="OnBoldClick" AutomationProperties.Name="Bold" ToolTip="Bold (Ctrl+B) — the selected result text; again to remove it" />
-                    <Button x:Name="ItalicButton" Content="I" FontStyle="Italic" Width="28" Padding="0,3" Margin="4,0,0,0" Focusable="False" IsTabStop="False"
-                            Click="OnItalicClick" AutomationProperties.Name="Italic" ToolTip="Italic (Ctrl+I) — the selected result text; again to remove it" />
-                    <Button x:Name="ClearFormattingButton" Content="Clear Formatting" Padding="8,3" Margin="4,0,0,0" Focusable="False" IsTabStop="False"
-                            Click="OnClearFormattingClick" ToolTip="Clear Formatting (Ctrl+Space) — remove bold and italic from the selected result text" />
-                    <!-- Mark All Unique / Clear Unique, above the rows so a long table needs no scrolling to reach them: the selected
-                         result set's rows, or in the aligned view every set's (each cell is its own row). -->
-                    <StackPanel x:Name="UniqueBulkBar" Orientation="Horizontal" Margin="16,0,0,0">
-                        <TextBlock Text="Unique rows:" Foreground="#555" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button x:Name="MarkAllUniqueButton" Content="Mark All Unique" Padding="10,3" Command="{Binding MarkAllUniqueCommand}"
-                                ToolTip="Make every row in this result set Unique" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}" />
-                        <Button x:Name="ClearUniqueButton" Content="Clear Unique" Padding="10,3" Margin="6,0,0,0" Command="{Binding ClearUniqueCommand}"
-                                ToolTip="Make every row in this result set repeatable again" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}" />
-                        <Button x:Name="AlignedMarkAllUniqueButton" Content="Mark All Unique" Padding="10,3" Command="{Binding MarkAllUniqueCommand}"
-                                ToolTip="Make every row in every result set Unique" Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
-                        <Button x:Name="AlignedClearUniqueButton" Content="Clear Unique" Padding="10,3" Margin="6,0,0,0" Command="{Binding ClearUniqueCommand}"
-                                ToolTip="Make every row in every result set repeatable again" Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
-                    </StackPanel>
-                    <TextBlock x:Name="FormatMessageText" Text="{Binding FormatMessage}" Foreground="#555" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
-                </WrapPanel>
-
-                <!-- PDF copy/paste cleanup: deterministic, visible, conservative fixes for how text copies imperfectly. -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8"
-                            Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
-                    <Button Content="Join With Previous Row" Padding="8,3" Command="{Binding JoinWithPreviousRowCommand}"
-                            ToolTip="Ctrl+J — join the selected continuation row into the row above it" />
-                    <Button Content="Dehyphenate Selected Row" Padding="8,3" Margin="6,0,0,0" Command="{Binding DehyphenateSelectedCommand}"
-                            ToolTip="Remove a PDF line-wrap hyphen from the selected row's result text (&quot;magnifi- cent&quot; → &quot;magnificent&quot;)" />
-                    <Button Content="Remove Empty Rows" Padding="8,3" Margin="6,0,0,0" Command="{Binding RemoveEmptyRowsCommand}"
-                            ToolTip="Remove rows in this result set with no range and no result text" />
-                    <Button Content="Normalize Text" Padding="8,3" Margin="6,0,0,0" Command="{Binding NormalizeTextCommand}"
-                            ToolTip="Fix non-breaking spaces, repeated whitespace and fi/fl ligatures across the whole table" />
-                    <Button Content="Undo Last Cleanup" Padding="8,3" Margin="6,0,0,0" Command="{Binding UndoCleanupCommand}" />
-                    <TextBlock Text="{Binding CleanupMessage}" Foreground="#555" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
-                </StackPanel>
+            <DockPanel Grid.Column="2" SizeChanged="OnEditorSizeChanged">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4"
+                           Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
+                    <Label Content="{Binding ResultSetNameLabel}" Target="{Binding ElementName=SetNameBox}"
+                           Foreground="#555" Padding="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="SetNameBox" Text="{Binding SelectedResultSet.Name, UpdateSourceTrigger=PropertyChanged}" Padding="3"
+                             IsReadOnly="{Binding IsSplitPreview}" ToolTip="For example: Ambient, Noise, General Feature" />
+                </DockPanel>
 
                 <!-- Recovery tool for imperfect copies: rows only, no new table, dice or result sets. Not modal. -->
-                <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="8" BorderBrush="#BBB" BorderThickness="1" CornerRadius="3" Background="#FAFAFA"
-                        Visibility="{Binding IsPasteRowsOpen, Converter={StaticResource BoolToVis}}">
-                    <Border.InputBindings>
-                        <!-- Escape closes this temporary area (from anywhere inside it); Ctrl+Enter adds the pasted rows. -->
-                        <KeyBinding Key="Escape" Command="{Binding TogglePasteRowsCommand}" />
-                        <KeyBinding Key="Return" Modifiers="Ctrl" Command="{Binding AppendPastedRowsCommand}" />
-                    </Border.InputBindings>
-                    <StackPanel>
-                        <TextBlock Foreground="#555" TextWrapping="Wrap">
-                            <Run Text="Paste copied rows for" /> <Run Text="{Binding SelectedResultSet.DisplayName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=". Only numbered rows are read; the table name, dice and other result sets are not changed." />
-                        </TextBlock>
-                        <TextBox x:Name="PasteRowsBox" Text="{Binding PasteRowsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,6"
-                                 AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Consolas" Height="80"
-                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Add to end" Padding="12,3" Command="{Binding AppendPastedRowsCommand}" />
-                            <Button Content="Replace all rows" Padding="12,3" Margin="6,0,0,0" Command="{Binding ReplacePastedRowsCommand}" />
-                            <Button Content="Close" Padding="12,3" Margin="6,0,0,0" Command="{Binding TogglePasteRowsCommand}" />
-                            <TextBlock Text="{Binding PasteRowsMessage}" Foreground="#555" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
+                <ScrollViewer x:Name="PasteRowsScroller" DockPanel.Dock="Top" Margin="0,0,0,4"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding IsPasteRowsOpen, Converter={StaticResource BoolToVis}}">
+                    <Border Padding="6" BorderBrush="#BBB" BorderThickness="1" CornerRadius="3" Background="#FAFAFA">
+                        <Border.InputBindings>
+                            <!-- Escape closes this temporary area (from anywhere inside it); Ctrl+Enter adds the pasted rows. -->
+                            <KeyBinding Key="Escape" Command="{Binding TogglePasteRowsCommand}" />
+                            <KeyBinding Key="Return" Modifiers="Ctrl" Command="{Binding AppendPastedRowsCommand}" />
+                        </Border.InputBindings>
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,4">
+                                <Label Content="Paste into" Target="{Binding ElementName=PasteDestinationBox}" Padding="0,0,6,0" VerticalAlignment="Center" />
+                                <ComboBox x:Name="PasteDestinationBox" ItemsSource="{Binding ResultSets}"
+                                          SelectedItem="{Binding PasteDestination}" DisplayMemberPath="QualifiedName"
+                                          AutomationProperties.Name="Result set to paste into" />
+                            </DockPanel>
+                            <TextBlock Text="Choose a result set to apply the pasted rows." Foreground="{StaticResource WarningText}" TextWrapping="Wrap"
+                                       Visibility="{Binding NeedsPasteDestination, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="Changing one set’s rows or ranges may display the sets separately." Foreground="#555" TextWrapping="Wrap"
+                                       Visibility="{Binding IsAligned, Converter={StaticResource BoolToVis}}" />
+                            <TextBox x:Name="PasteRowsBox" Text="{Binding PasteRowsText, UpdateSourceTrigger=PropertyChanged}" Margin="0,4"
+                                     AutomationProperties.Name="Copied numbered rows" AcceptsReturn="True" TextWrapping="NoWrap"
+                                     FontFamily="Consolas" Height="49" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+                            <WrapPanel>
+                                <Button Content="Add to end" Padding="8,3" Command="{Binding AppendPastedRowsCommand}" ToolTip="Append numbered rows (Ctrl+Enter)" />
+                                <Button Content="Replace all rows" Padding="8,3" Margin="6,0,0,0" Command="{Binding ReplacePastedRowsCommand}"
+                                        ToolTip="{Binding Text, ElementName=ReplaceRowsImpact}"
+                                        AutomationProperties.HelpText="{Binding Text, ElementName=ReplaceRowsImpact}" />
+                                <Button Content="Close" Padding="8,3" Margin="6,0,0,0" Command="{Binding TogglePasteRowsCommand}" ToolTip="Close without clearing pasted text (Escape)" />
+                                <TextBlock Text="{Binding PasteDestination.Rows.Count, StringFormat={}{0} existing row(s)}" Margin="8,0,0,0"
+                                           Foreground="#555" VerticalAlignment="Center"
+                                           Visibility="{Binding HasPasteDestination, Converter={StaticResource BoolToVis}}" />
+                            </WrapPanel>
+                            <TextBlock x:Name="ReplaceRowsImpact" Visibility="Collapsed">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="Replace removes {0} existing row(s) from {1}.">
+                                        <Binding Path="PasteDestination.Rows.Count" />
+                                        <Binding Path="PasteDestination.QualifiedName" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </ScrollViewer>
                 <StackPanel DockPanel.Dock="Top" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
                     <!-- As wide as the rows themselves (not the scrollbar beside them), so each heading sits over its own column. -->
                     <Grid HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=RowsList}">
@@ -249,7 +295,7 @@
                             <ColumnDefinition Width="28" />
                             <ColumnDefinition Width="80" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="{StaticResource LinkColumnWidth}" />
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="28" />
                         </Grid.ColumnDefinitions>
@@ -261,8 +307,9 @@
                     </Grid>
                 </StackPanel>
                 <!-- One result set at a time: its own name, notes and tools apply to just these rows. Used whenever the
-                     result sets are not aligned (a single-result-set table, or independent sets like Ambient/Noise). -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
+                     result sets are not aligned. Top docking gives the rows the full editor width for their star column. -->
+                <ScrollViewer x:Name="RowsScroller" DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsNotAligned, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <ItemsControl x:Name="RowsList" ItemsSource="{Binding SelectedResultSet.Rows}">
                             <ItemsControl.ItemTemplate>
@@ -273,7 +320,7 @@
                                                 <ColumnDefinition Width="28" />
                                                 <ColumnDefinition Width="80" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="160" />
+                                                <ColumnDefinition Width="{StaticResource LinkColumnWidth}" />
                                                 <ColumnDefinition Width="24" />
                                                 <ColumnDefinition Width="28" />
                                             </Grid.ColumnDefinitions>
@@ -439,8 +486,11 @@
             </DockPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row="4" MaxHeight="100" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="4" MaxHeight="76" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <TextBlock Style="{StaticResource EditorStatus}" Text="{Binding CleanupMessage}" />
+                <TextBlock x:Name="FormatMessageText" Style="{StaticResource EditorStatus}" Text="{Binding FormatMessage}" />
+                <TextBlock Style="{StaticResource EditorStatus}" Text="{Binding PasteRowsMessage}" />
                 <ItemsControl ItemsSource="{Binding Blockers}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding StringFormat=✖ {0}}" Foreground="{StaticResource ErrorText}" TextWrapping="Wrap" /></DataTemplate>
@@ -465,32 +515,32 @@
             </StackPanel>
         </ScrollViewer>
 
-        <DockPanel Grid.Row="5" Margin="0,10,0,0" LastChildFill="True">
-            <Button DockPanel.Dock="Left" Content="Save Table" Padding="18,6" Command="{Binding SaveCommand}" />
-            <Button DockPanel.Dock="Left" Content="Cancel" Padding="18,6" Margin="8,0,0,0" Command="{Binding CancelCommand}"
+        <StackPanel Grid.Row="5" Margin="0,5,0,0">
+            <WrapPanel>
+            <Button Content="Save Table" Style="{StaticResource PrimaryActionButton}" Padding="14,5" Command="{Binding SaveCommand}" />
+            <Button Content="Cancel" Padding="18,6" Margin="8,0,0,0" Command="{Binding CancelCommand}"
                     Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}" />
-            <Button DockPanel.Dock="Left" Content="{Binding PreviewColumnsLabel}" Margin="8,0,0,0" Padding="10,4" Command="{Binding PreviewSplitCommand}"
+            <Button Content="{Binding PreviewColumnsLabel}" Margin="8,0,0,0" Padding="10,4" Command="{Binding PreviewSplitCommand}"
                     Visibility="{Binding CanPreviewSplit, Converter={StaticResource BoolToVis}}" />
-            <StackPanel Visibility="{Binding IsSplitPreview, Converter={StaticResource BoolToVis}}" DockPanel.Dock="Left" Margin="8,0,0,0">
+            <StackPanel Orientation="Horizontal" Margin="8,0,0,0"
+                        Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}">
+                <ComboBox x:Name="ReviewCopyResultSetBox" ItemsSource="{Binding ResultSets}" SelectedItem="{Binding SelectedResultSet}"
+                          DisplayMemberPath="DisplayName" MinWidth="120" MaxWidth="200" Margin="0,0,6,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="Result set to copy" ToolTip="Which result set Copy Table Text copies"
+                          Visibility="{Binding ShowCopyResultSetChoice, Converter={StaticResource BoolToVis}}" />
+                <Button x:Name="ReviewCopyTableTextButton" Content="Copy Table Text" Padding="12,6" Command="{Binding CopyTableTextCommand}"
+                        ToolTip="Copy this table as plain text (name, dice, then one range and result per line), without saving it" />
+            </StackPanel>
+            <TextBlock x:Name="ReviewCopyMessageText" Text="{Binding CopyMessage}" Foreground="#2E6B3A" VerticalAlignment="Center" Margin="8,0,0,0"
+                       Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVis}}" />
+            </WrapPanel>
+            <StackPanel Visibility="{Binding IsSplitPreview, Converter={StaticResource BoolToVis}}" Margin="0,4,0,0">
                 <TextBlock Text="Check the columns against the original text. Using them replaces the dice and result sets, including edits to their names and rows." TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <Button Content="Use columns" Padding="10,4" Command="{Binding AcceptSplitCommand}" />
                     <Button Content="Keep original" Margin="8,0,0,0" Padding="10,4" Command="{Binding KeepOriginalCommand}" />
                 </StackPanel>
             </StackPanel>
-            <!-- Copy Table Text: the selected result set as plain text, without saving. Offered whenever Save is. -->
-            <ComboBox x:Name="ReviewCopyResultSetBox" DockPanel.Dock="Left" ItemsSource="{Binding ResultSets}" SelectedItem="{Binding SelectedResultSet}"
-                      DisplayMemberPath="DisplayName" MinWidth="120" Margin="24,0,6,0" VerticalAlignment="Center"
-                      AutomationProperties.Name="Result set to copy" ToolTip="Which result set Copy Table Text copies"
-                      Visibility="{Binding ShowCopyResultSetChoice, Converter={StaticResource BoolToVis}}" />
-            <Button x:Name="ReviewCopyTableTextButton" DockPanel.Dock="Left" Content="Copy Table Text" Padding="12,6" Command="{Binding CopyTableTextCommand}"
-                    Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}"
-                    ToolTip="Copy this table as plain text (name, dice, then one range and result per line), without saving it" />
-            <TextBlock x:Name="ReviewCopyMessageText" DockPanel.Dock="Left" Text="{Binding CopyMessage}" Foreground="#2E6B3A" VerticalAlignment="Center" Margin="8,0,0,0"
-                       Visibility="{Binding HasCopyMessage, Converter={StaticResource BoolToVis}}" />
-            <TextBlock Text="Gaps and overlaps are shown as warnings and do not prevent saving." Foreground="#777"
-                       VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis"
-                       Visibility="{Binding IsReviewEditable, Converter={StaticResource BoolToVis}}" />
-        </DockPanel>
+        </StackPanel>
     </Grid>
 </UserControl>

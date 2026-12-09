@@ -327,6 +327,7 @@ public class RichTextReviewTests
         var review = w.Edit("T");
         Select(review, review.Rows[0], "keep", FormattingAction.Italic);
 
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "3 New **row**\n4 Another";
         review.AppendPastedRowsCommand.Execute(null);
 

@@ -357,6 +357,7 @@ public class UniqueResultsPersistenceTests
         db.MarkRowsUsed(table.Id, keys);
 
         var review = EditScreen(db, c, table.Id);
+        review.TogglePasteRowsCommand.Execute(null);
         review.PasteRowsText = "1-3 Bandits\n4-6 Wolves";
         review.ReplacePastedRowsCommand.Execute(null);
         review.SaveCommand.Execute(null);

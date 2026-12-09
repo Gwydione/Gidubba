@@ -81,7 +81,7 @@ public class ImportViewTests
             Assert.False(ui.One<TextBox>(t => t.Name == "PasteRowsBox").IsVisible);   // the panel is inline and closed by default
             tabs.SelectedIndex = 1;
             ui.Layout();
-            ui.Click("Paste rows into this set…");
+            ui.Click("Paste rows…");
             Assert.True(ui.One<TextBox>(t => t.Name == "PasteRowsBox").IsVisible);
             Assert.Contains(ui.Texts(), t => t.Text.Contains("Noise") && t.Text == "Noise");
 

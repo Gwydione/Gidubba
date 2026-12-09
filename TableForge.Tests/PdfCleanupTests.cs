@@ -29,6 +29,84 @@ public class PdfCleanupTests
     // ---- Join With Previous Row ----------------------------------------------------------------
 
     [Fact]
+    public void Cleanup_undo_refuses_to_overwrite_an_edited_row_or_restore_a_replaced_set()
+    {
+        var (temp, db, main) = Start();
+        using var _1 = temp; using var _2 = db;
+        var review = Import(main, "d6 Loot\n1-6 Bell");
+        var row = Assert.Single(review.Rows);
+        row.Text = "magnifi- cent";
+        review.SelectedRow = row;
+        review.DehyphenateSelectedCommand.Execute(null);
+        Assert.True(review.CanUndoCleanup);
+        row.Text = "New text";
+        Assert.False(review.CanUndoCleanup);
+        review.UndoCleanupCommand.Execute(null);
+        Assert.Equal("New text", row.Text);
+
+        review.SelectedResultSet.AddRowCommand.Execute(null);
+        review.Rows[^1].RangeText = "";
+        review.RemoveEmptyRowsCommand.Execute(null);
+        Assert.True(review.CanUndoCleanup);
+        review.TogglePasteRowsCommand.Execute(null);
+        review.PasteRowsText = "1-6 Horn";
+        review.ReplacePastedRowsCommand.Execute(null);
+        Assert.False(review.CanUndoCleanup);
+        review.UndoCleanupCommand.Execute(null);
+        Assert.Equal("Horn", Assert.Single(review.Rows).Text);
+    }
+
+    [Fact]
+    public void Cleanup_undo_accepts_equivalent_formatting_in_a_different_instance()
+    {
+        var (temp, db, main) = Start();
+        using var _1 = temp; using var _2 = db;
+        var draft = TableTextParser.Parse("d6 Loot\n1-6 Bell");
+        var review = new ReviewViewModel(draft, main.SelectedCollection!, db, _ => { }, () => { });
+        var row = Assert.Single(review.Rows);
+        row.Text = "magnifi- cent";
+        row.ToggleStyle(0, 3, TextStyle.Bold);
+        var original = row.Styles;
+        review.SelectedRow = row;
+        review.DehyphenateSelectedCommand.Execute(null);
+
+        var equivalent = TextStyles.FromRuns(row.Styles.Runs, row.Text.Length);
+        Assert.NotSame(row.Styles, equivalent);
+        Assert.Single(Assert.Single(draft.ResultSets).Entries).Styles = equivalent;
+        review.UndoCleanupCommand.Execute(null);
+        Assert.Equal("magnifi- cent", row.Text);
+        Assert.Equal(original, row.Styles);
+    }
+
+    [Fact]
+    public void Row_cleanup_requires_the_selected_set_and_formatting_invalidates_affected_undo()
+    {
+        var (temp, db, main) = Start();
+        using var _1 = temp; using var _2 = db;
+        var review = Import(main, "d6 Loot\n1-6 Bell");
+        var first = review.SelectedResultSet;
+        review.AddResultSetCommand.Execute(null);
+        var second = review.SelectedResultSet;
+        var row = Assert.Single(first.Rows);
+        row.Text = "magnifi- cent";
+        review.SelectedRow = row;
+        review.SelectedResultSet = second;
+        Assert.False(review.DehyphenateSelectedCommand.CanExecute(null));
+        review.DehyphenateSelectedCommand.Execute(null);
+        Assert.Equal("magnifi- cent", row.Text);
+
+        review.SelectedResultSet = first;
+        review.DehyphenateSelectedCommand.Execute(null);
+        Assert.Equal("magnificent", row.Text);
+        Assert.True(review.CanUndoCleanup);
+        row.ToggleStyle(0, 3, TextStyle.Bold);
+        Assert.False(review.CanUndoCleanup);
+        review.UndoCleanupCommand.Execute(null);
+        Assert.Equal("magnificent", row.Text);
+        Assert.True(row.HasFormatting);
+    }
+
+    [Fact]
     public void Join_combines_a_continuation_row_into_the_previous_row_and_removes_it()
     {
         var (temp, db, main) = Start();

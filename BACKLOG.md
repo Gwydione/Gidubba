@@ -42,8 +42,8 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 
 ## Known defects (pre-existing since 1.4.0; PO-recorded 2026-11-10)
 
-1. **Remove Empty Rows clipped.** At narrow widths (e.g. 1000×640) the Review/Edit cleanup row's last buttons are clipped at
-   the pane edge (the row is a horizontal `StackPanel`, `Views/ReviewView.xaml`).
+1. **Resolved, unreleased: Review/Edit cleanup controls clipped.** Phase 4A groups cleanup commands in a menu and
+   verifies that the toolbar is reachable at 1000×640.
 2. **Resolved, unreleased: Edit → Cancel navigation.** Cancel returns to the edited table even if a folder or search
    hides it or the sidebar highlights a different table.
 
@@ -95,9 +95,9 @@ These are items to revisit. The Phase 2 checkpoint authorizes no further impleme
   - **Resolved (Phase 3, 2026-12-09):** Complete Result display duplication with the current outcome. The results
     appear once, in the unified Complete Result.
 - **Streaming Overlay.** Revisit presentation of multi-roll results.
-- **Gameplay and editing controls.** Review an Edit action beside the current table heading, Review/Edit toolbar
-  organization and wrapping (see defect #1), and the organization of table options. Revisit consistent visual styling.
-- **Aligned result sets.** Review pasting rows into aligned sets.
+- **Gameplay and editing controls.** Review an Edit action beside the current table heading and revisit consistent visual styling.
+- **Resolved, unreleased (Phase 4A).** Simplified the Review/Edit toolbar and Table Options, and enabled pasting rows
+  into aligned result sets. Individual result-cell controls and broader screen-reader popup-state improvements remain deferred.
 - **Deferred product reviews.** Selective result-set rolling and blank-table creation each need a separate product
   decision before implementation.
 

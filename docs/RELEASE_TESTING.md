@@ -64,7 +64,8 @@ D6 Boons
 - [ ] Row 2: select `+1d4 Armor` and apply both **B** and **I**. Select the same words and press **Ctrl+Space**: the
       formatting goes; apply bold and italic again.
 - [ ] Type inside the bold words (`+2 Heavy Armor`): the new word is bold. Type an `s` right after `Armor`: it is not.
-- [ ] **Normalize Text** and **Undo Last Cleanup** leave the formatting on the same words.
+- [ ] In **Cleanup**, **Normalize Text** and **Undo Last Cleanup** leave the formatting on the same words. Editing
+      the affected content after cleanup makes that undo unavailable.
 - [ ] Save, roll `1` (type it): the result shows **+2 Armor** and *next dawn*; the table's rows show it too.
 - [ ] Roll `3`, then **Roll d4**: `Resolved:` shows the number bold and italic, with *next dawn* italic.
 - [ ] Recent rolls, **Copy Table Text**, **Copy Table Text (Spaces)**, **Copy for Sojour**, **Copy Foundry JSON** and
@@ -78,8 +79,8 @@ D6 Boons
 
 Use a table that links to another table (or make one: a row whose text names another table, linked on Review / Edit).
 
-- [ ] **Edit table**: a **Description (optional)** box sits between the name / dice / folder row and the Clamp checkbox,
-      about three lines high. Type two lines (**Enter** makes a new line, it does not save) and **Save Table**.
+- [ ] **Edit table**: a **Description (optional)** box sits between the name / dice / folder row and **Table Options**,
+      about two lines high. Type two lines (**Enter** makes a new line, it does not save) and **Save Table**.
 - [ ] The Roll screen shows both lines under the table's dice, in plain grey text with no label.
 - [ ] A table without a description shows nothing there: no empty line or gap before "Not rolled yet."
 - [ ] Give the linked-to table its own description. Roll (or type) the linking row and open the link: each step in the
@@ -134,9 +135,9 @@ table descriptions.
 
 Use a copy of Under the Fourth Kingdom: Pallid Delve (or any collection where one table links to another, which links on).
 Mark the five Current Depth / Current Scourge selectors as **Manual-selection table** first (Edit table → the checkbox
-under Clamp → **Save Table**).
+in **Table Options** → **Save Table**).
 
-- [ ] Edit table shows **Manual-selection table** under the Clamp checkbox, off for every existing table. Turn it on for
+- [ ] In Edit table, expand **Table Options** to find **Manual-selection table**. Turn it on for
       a selector, save, reopen: still on. Its Roll screen shows "Manual-selection table: choose the result and enter it
       below." under the dice; other tables don't.
 - [ ] The Roll screen shows **Auto-follow linked tables**, **off**. With it off, rolling a linked row only offers
@@ -170,7 +171,7 @@ Use a `d6` table with rows `1`–`6`, and a two-result-set table (for example `D
 / `3 Hard -10`).
 
 - [ ] Edit table shows a **Unique** checkbox on every row, off for every existing row. **Ctrl+U** in a row toggles it;
-      **Mark All Unique** and **Clear Unique** change every row (every result set, in the side-by-side view).
+      **Unique** → **Mark All Unique** and **Clear Unique** change every row of the selected set (every set in the side-by-side view).
 - [ ] Mark rows 1–3 of the `d6` Unique and **Save Table**. The Roll screen tags them **Unique**, shows "Unique results: 0
       of 3 used" and **Reset Used Results…**. A table without Unique rows shows neither.
 - [ ] Roll with **Built-in** until row 1 comes up: it is tagged **Used**, grey and still readable; the summary counts it.
@@ -216,8 +217,14 @@ Use a table whose results link to a second table, which links to a third.
       **F1** does nothing.
 - [ ] A table with Unique rows: **Reset Used Results…** and the count are right under **Roll**; the **Unique** / **Used**
       tags are small rounded labels right after each result's text (under a long result), also in side-by-side columns.
-- [ ] Edit table: **Mark All Unique** and **Clear Unique** follow **Clear Formatting** above the rows (on the next line at
-      1000×640, nothing cut off), in both the one-set and side-by-side views.
+- [ ] In Review and Edit at 1000×640 and 1180×870, toolbar and footer actions are reachable and result text fills the
+      available width. Open an editor menu from the keyboard and press **Escape** to return to its button.
+- [ ] **Table Options** starts collapsed and names active settings. An unavailable Clamp setting shows an explanation;
+      if saving will turn Clamp off, the warning is visible with options collapsed.
+- [ ] Open **Paste rows…** in a side-by-side table, choose the destination and click another column. Check that **Paste
+      into** stays on the chosen set. Verify **Add to end** and **Replace all rows**, and check that editing row counts
+      or ranges can switch the sets to separate tabs. Close an unapplied paste with **Escape** and reopen it to check
+      the text is still there.
 - [ ] The roll controls show "Clamp: On" for a `d6` table with Clamp on. Inactive Clamp and Manual selection labels
       are hidden. A `d66` table shows "Clamp: Not available", and
       hovering adds "Clamp is not available for d66 tables." to "These are table settings. To change them, use Edit

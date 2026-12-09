@@ -227,6 +227,8 @@ public class AutoFollowViewTests
             using var ui = Open(2, selectorIsManual: false);
             ui.SelectTable("Depth Selector");
             ui.Click("Edit table");
+            ui.One<Expander>(e => e.Name == "TableOptions").IsExpanded = true;
+            ui.Layout();
             var box = Box(ui, "ManualSelectionBox");
             Assert.True(box.IsVisible && box.IsEnabled);
             Assert.Equal("Manual-selection table", box.Content);
@@ -237,6 +239,8 @@ public class AutoFollowViewTests
 
             ui.SelectTable("Depth Selector");
             ui.Click("Edit table");
+            ui.One<Expander>(e => e.Name == "TableOptions").IsExpanded = true;
+            ui.Layout();
             Assert.True(Box(ui, "ManualSelectionBox").IsChecked);                     // saved and reopened
             ui.Click("Cancel");
 
