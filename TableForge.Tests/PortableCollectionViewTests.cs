@@ -78,7 +78,9 @@ public class PortableCollectionViewTests
                 Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<string>(action.ToolTip)));
                 Assert.True(ToolTipService.GetShowOnDisabled(action));
             });
-            Assert.Contains("private beta", Assert.IsType<string>(actions[4].ToolTip));
+            var fguTooltip = Assert.IsType<string>(actions[4].ToolTip);
+            Assert.Contains("read-only tables", fguTooltip);
+            Assert.DoesNotContain("beta", fguTooltip);
         });
     }
 
