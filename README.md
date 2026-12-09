@@ -2,7 +2,9 @@
 
 **Gidubba turns random tables from RPG books and PDFs into fast, searchable, rollable digital tables.**
 
-Version 1.6.0 · Windows 10/11 (64-bit) · by RPG Frequencies
+Version 1.7.0 · Windows 10/11 (64-bit) · by RPG Frequencies
+
+**Latest public release: 1.6.0.** This README also covers the [1.7.0 release candidate](docs/release-notes/1.7.0.md).
 
 **Formerly TableForge.** Gidubba is the new name for TableForge, from version 1.2.0. Only the name and icon changed:
 installing Gidubba over TableForge upgrades it in place and keeps all your tables and settings. Some technical names
@@ -36,6 +38,7 @@ Gidubba can also:
 - **export to Owlbear Rodeo (Tables+)** as Tables+ import JSON (`d20`, `d66` and `2d6` checked in Tables+ so far);
 - **export to PUM Companion** as a `.pumb` bundle, one table or a whole Collection, after a review of what will be
   exported, skipped or changed;
+- **export a collection to Fantasy Grounds Unity** as a read-only `.mod` (planned for 1.7.0);
 - **export a whole Collection** to a `.tfcollection` file and give it to another Gidubba user, who can **import** it as
   a new Collection without changing anything already in their library.
 
@@ -504,6 +507,8 @@ exactly the same JSON:
   after exporting; the export still happens.
 
 ## Fantasy Grounds Unity export
+
+Available in the upcoming 1.7.0 release.
 
 Choose **Manage collection → Export to Fantasy Grounds Unity…**. Review the tables and warnings, then choose
 **Save Module…** to create a `.mod` file of read-only tables. Standard exports need no extension. A source `d66`

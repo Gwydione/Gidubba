@@ -6,6 +6,9 @@ bottom right of the window) and your Windows version.
 
 Your data lives in `%LOCALAPPDATA%\TableForge`. Nothing here should ever delete it unless a step says so.
 
+For 1.7.0, verify the exact installer and portable ZIP against `SHA256SUMS.txt`. Use a fresh Windows user profile or
+disposable data for install and portable checks. Use a copy of 1.6.0 data for the upgrade checks below.
+
 ## Fresh install
 
 - [ ] The download matches `SHA256SUMS.txt` (`Get-FileHash .\Gidubba-<version>-Setup.exe`).
@@ -20,6 +23,14 @@ Your data lives in `%LOCALAPPDATA%\TableForge`. Nothing here should ever delete 
       same text, with one space instead of the tab between each range and its result.
 - [ ] Close and restart Gidubba: the collection and table are still there.
 - [ ] About shows the right version and RPG Frequencies; License, Privacy and Open Data Folder open.
+
+## Imports and unsaved work
+
+- [ ] Paste a synthetic table with clearly spaced column headings. Review names the result sets, and rolling the saved
+      table returns a matching result from each set. For a repeated-roll import that offers **Preview N columns**, check
+      that **Keep original** preserves the draft and **Use columns** applies the reviewed split.
+- [ ] With text on the Paste screen or changes in Edit, try opening another table. **Keep editing** and **Escape**
+      retain the draft. **Discard changes** continues to the other table. An untouched edit can be left freely.
 
 ## Fantasy Grounds Unity export
 
@@ -220,8 +231,8 @@ Use a table whose results link to a second table, which links to a third.
 - [ ] Roll the first table and follow a link: **← Back to <first table>** appears in the roll controls, and the table list
       selects the second table (gold bar, tinted background, bold name) while the Roll screen has focus. Nothing reopens,
       nothing is rolled, and the earlier result is still shown.
-- [ ] Follow on to the third table, then **Back**: a new step "Back to the original table" for the first table appears at
-      the bottom, "Not rolled yet"; every earlier result is still above it, and the list selects the first table.
+- [ ] Follow on to the third table, then **Back**: the first table becomes current and the sidebar selects it.
+      The previous sequence remains visible until a successful roll or valid manual entry starts a new sequence.
 - [ ] With **Auto-follow linked tables** on, Roll the first table: the chain runs as before, and **Back** and the list's
       selection follow the last table reached.
 - [ ] On a followed table, **Edit table** opens that table, and **Cancel** comes back to it. **Delete table** names that table.
@@ -250,7 +261,7 @@ Use a table whose results link to a second table, which links to a third.
 - [ ] Delete Table, Delete Folder, Delete Collection and Reset Used Results ask with a title naming the action; **No**
       changes nothing.
 
-## Complete Result (1.6.0, unified display)
+## Complete Result (1.7.0, unified display)
 
 Use a table whose result links to a second table, which links to a third (Built-in dice unless a step says dddice).
 
@@ -495,6 +506,11 @@ Use a copy of real data with the five Fourth Kingdom selectors marked Manual-sel
       link, Manual-selection mark and setting is exactly as before, no row is Unique and Recent rolls are kept. 1.3.0 then
       refuses the data (it was made by a newer version) and changes nothing; to go back, close Gidubba and restore the
       backup copy in place of `tableforge.db` (changes made since the upgrade are lost).
+- [ ] From Gidubba 1.6.0 to 1.7.0: Settings → Apps still shows one **Gidubba** entry, now 1.7.0. Collections, folders,
+      links, Unique marks and used results, settings and existing Recent rolls are retained. No schema upgrade or
+      migration backup is expected. Verify that 1.6.0 can still open the copied data afterwards.
+- [ ] Run the 1.7.0 portable ZIP with `TABLEFORGE_DATA_DIR` pointing at disposable data. Check the version in About,
+      create and roll a table, then reopen the app and find the table again.
 - [ ] From Gidubba 1.5.1 to 1.6.0: no data-format change, so no new backup copy appears, and every file in the data
       folder is unchanged. Settings → Apps still lists one **Gidubba** entry, now 1.6.0. 1.5.1 can still open the data.
       With **Overlay shows: Complete result** saved, 1.5.1 still starts with the overlay's other settings and shows the

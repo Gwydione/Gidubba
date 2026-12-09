@@ -27,7 +27,7 @@ public class PublicReleaseTests
         Assert.Equal("Gidubba - RPG Rollable Tables", assembly.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description);
         Assert.Equal("RPG Frequencies", assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company);
         Assert.Equal("Copyright (c) 2026 RPG Frequencies", assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright);
-        Assert.Equal("1.6.0", AppInfo.Version);
+        Assert.Equal("1.7.0", AppInfo.Version);
         Assert.Equal(("Gidubba", "Gidubba — RPG Rollable Tables"), (AppInfo.Name, AppInfo.Title));
         Assert.Equal("TableForge", assembly.GetName().Name);                                         // TableForge.exe: installs, pins and shortcuts keep working
         Assert.Contains("<AssemblyName>TableForge</AssemblyName>", Read("TableForge", "TableForge.csproj"));
@@ -242,6 +242,7 @@ public class PublicReleaseTests
 
         var changelog = Read("CHANGELOG.md");
         var newest = changelog.IndexOf("## 1.6.0", StringComparison.Ordinal);
+        Assert.InRange(changelog.IndexOf("## 1.7.0", StringComparison.Ordinal), 0, newest);
         Assert.InRange(newest, 0, changelog.IndexOf("## 1.5.1", StringComparison.Ordinal));        // newest first
         Assert.InRange(changelog.IndexOf("## 1.5.1", StringComparison.Ordinal), 0, changelog.IndexOf("## 1.5.0", StringComparison.Ordinal));
         Assert.InRange(changelog.IndexOf("## 1.5.0", StringComparison.Ordinal), 0, changelog.IndexOf("## 1.4.0", StringComparison.Ordinal));

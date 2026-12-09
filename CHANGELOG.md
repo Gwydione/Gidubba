@@ -3,7 +3,9 @@
 Changes awaiting release, followed by released versions of Gidubba (formerly TableForge), newest first. The full release notes are in
 `docs/release-notes/`. Versions before 1.2.0 were released as TableForge, and their entries keep that name.
 
-## Unreleased
+## 1.7.0 (pending release)
+
+Notes: [Gidubba 1.7.0](docs/release-notes/1.7.0.md).
 
 - **Multi-column table import.** Paste a table with clear column spacing and matching headings to import named result
   sets. If a PDF copy keeps matching roll numbers but loses the spacing, Review can offer **Preview N columns**.
