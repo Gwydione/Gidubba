@@ -24,6 +24,10 @@ public class FirstRunViewTests
             var nameBox = ui.One<TextBox>(t => t.Name == "NewCollectionBox");
             Assert.Same(nameBox, ui.Focused);                      // the cursor is already where the first thing to do is
             Assert.False(ui.One<Button>(b => b.Content as string == "Paste Table…").IsEnabled);
+            nameBox.Text = "Unsubmitted";
+            ui.Press(nameBox, Key.Escape);
+            Assert.True(nameBox.IsVisible);
+            Assert.Empty(nameBox.Text);
 
             // ---- create the first collection with the keyboard ----------------------------------
             nameBox.Text = "Solo Play";
@@ -67,7 +71,12 @@ public class FirstRunViewTests
             Assert.StartsWith("Choose a table on the left", empty.Text);
 
             var filter = ui.One<TextBox>(t => t.Name == "TableFilterBox");
+            var filterHint = ui.One<TextBlock>(t => t.Name == "TableFilterHint");
+            Assert.True(filterHint.IsVisible);
+            Assert.Equal("", filter.Text);
             filter.Text = "starting";
+            ui.Layout();
+            Assert.False(filterHint.IsVisible);
             ui.Press(filter, Key.Enter, until: () => ui.Main.Current is RollViewModel);   // Enter opens the first match
             Assert.Equal("Random Starting Gear", ((RollViewModel)ui.Main.Current!).Title);
 
@@ -77,6 +86,7 @@ public class FirstRunViewTests
 
             ui.Press(filter, Key.Escape, until: () => filter.Text == "");   // Escape clears the search
             Assert.Equal("", filter.Text);
+            Assert.True(filterHint.IsVisible);
         });
     }
 }
@@ -85,6 +95,70 @@ public class FirstRunViewTests
 [Collection("UI")]
 public class KeyboardViewTests
 {
+    [Fact]
+    public void Manage_collection_opens_with_Down_and_new_collection_keeps_the_Enter_workflow()
+    {
+        Sta.Run(() =>
+        {
+            using var ui = new UiHarness(1, (_, _) => { });
+            var menuButton = ui.One<Button>(b => b.Name == "ManageCollectionButton");
+            var name = ui.One<TextBox>(t => t.Name == "NewCollectionBox");
+            Assert.False(name.IsVisible);
+
+            menuButton.Focus();
+            ui.Press(menuButton, Key.Down);
+            var menu = menuButton.ContextMenu;
+            Assert.True(menu.IsOpen);
+            ui.Press(menu, Key.Escape, until: () => !menu.IsOpen);
+            Assert.False(menu.IsOpen);
+
+            ui.ChooseCollectionAction("New collection…");
+            ui.Layout();
+            Assert.True(name.IsVisible);
+            Assert.Same(name, ui.Focused);
+            name.Text = "Second collection";
+            ui.Press(name, Key.Enter, until: () => ui.Main.Collections.Count == 2);
+            Assert.Equal("Second collection", ui.Main.SelectedCollection!.Name);
+            Assert.False(name.IsVisible);
+            Assert.Same(ui.One<Button>(b => b.Name == "PasteTableButton"), ui.Focused);
+
+            ui.ChooseCollectionAction("New collection…");
+            var hint = ui.One<TextBlock>(t => t.Name == "NewCollectionHint");
+            Assert.True(hint.IsVisible);
+            name.Text = "Unsubmitted";
+            ui.Layout();
+            Assert.False(hint.IsVisible);
+            ui.Press(name, Key.Escape, until: () => !name.IsVisible);
+            Assert.False(name.IsVisible);
+            Assert.Empty(ui.Main.NewCollectionName);
+            Assert.Same(menuButton, ui.Focused);
+            ui.ChooseCollectionAction("New collection…");
+            Assert.Empty(name.Text);
+            Assert.True(hint.IsVisible);
+        });
+    }
+
+    [Fact]
+    public void The_folder_hint_never_becomes_input_and_Enter_creates_the_named_folder()
+    {
+        Sta.Run(() =>
+        {
+            using var ui = new UiHarness(1, (_, _) => { });
+            var box = ui.One<TextBox>(t => t.Name == "NewFolderBox");
+            var hint = ui.One<TextBlock>(t => t.Name == "NewFolderHint");
+            Assert.True(hint.IsVisible);
+            Assert.False(hint.IsHitTestVisible);
+            Assert.Empty(box.Text);
+            box.Text = "Travel";
+            ui.Layout();
+            Assert.False(hint.IsVisible);
+            ui.Press(box, Key.Enter, until: () => ui.Main.FolderNav.Any(f => f.Name == "Travel"));
+            Assert.Contains(ui.Main.FolderNav, f => f.Name == "Travel");
+            Assert.Empty(box.Text);
+            Assert.True(hint.IsVisible);
+        });
+    }
+
     [Fact]
     public void Arrowing_through_the_table_list_only_highlights_and_Enter_opens()
     {
@@ -265,10 +339,14 @@ public class LayoutViewTests
             for (var i = 0; i < 7; i++) ui.Click("Roll"); // ten recent rolls in all
 
             var scroller = ui.One<ScrollViewer>(s => s.Name == "LeftScroll");
+            scroller.ScrollToTop();                                     // selecting a list row can scroll the sidebar
+            ui.Layout();
             Assert.Equal(5, ui.Main.RecentTables.Count);                              // still tracked, no longer listed
             Assert.Equal(10, ui.Main.RecentRolls.Count);
             Assert.DoesNotContain(ui.All<Button>(), b => scroller.IsAncestorOf(b) && b.DataContext is RecentRollViewModel or TableSummary);
             Assert.True(InView(scroller, ui.One<Button>(b => b.Name == "PasteTableButton")));
+            Assert.True(InView(scroller, ui.One<Button>(b => b.Name == "ManageCollectionButton")));
+            Assert.True(InView(scroller, ui.One<TextBox>(t => t.Name == "TableFilterBox")));
             Assert.True(ui.One<ListBox>(l => l.Name == "TablesList").ActualHeight >= 90, "the table list must keep a usable height");
 
             // If everything does not fit, the pane scrolls; nothing is clipped without a way to reach it.

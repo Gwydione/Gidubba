@@ -10,6 +10,55 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
+        <Style x:Key="PasteTableAction" TargetType="Button">
+            <Setter Property="Background" Value="#234B39" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#234B39" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#2E5E47" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#173A2A" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="#F4D98D" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#E0E5E1" />
+                    <Setter Property="BorderBrush" Value="#E0E5E1" />
+                    <Setter Property="Foreground" Value="#505C54" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Tag is the text of the input beneath the hint. The hint never takes input or becomes part of the value. -->
+        <Style x:Key="SidebarInputHint" TargetType="TextBlock">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="Margin" Value="5,0,3,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="">
+                    <Setter Property="Visibility" Value="Visible" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- A flat, list-like button for the Recent Rolls rows. -->
         <Style x:Key="RowButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
@@ -117,51 +166,75 @@
             <ScrollViewer Grid.Column="0" x:Name="LeftScroll" Margin="12,12,0,12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           SizeChanged="OnLeftPaneSizeChanged">
                 <StackPanel x:Name="LeftContent" Margin="0,0,12,0" SizeChanged="OnLeftPaneSizeChanged">
-                    <TextBlock Text="Collection" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <DockPanel Margin="0,0,0,4">
+                        <Button x:Name="ManageCollectionButton" DockPanel.Dock="Right" Content="Manage collection ▾"
+                                AutomationProperties.Name="Manage collection" Padding="6,2"
+                                Click="ManageCollection_Click" KeyDown="ManageCollection_KeyDown">
+                            <Button.ContextMenu>
+                                <ContextMenu Placement="Bottom" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <ContextMenu.Resources>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                                        </Style>
+                                    </ContextMenu.Resources>
+                                    <MenuItem Header="New collection…" Click="NewCollection_Click"
+                                              ToolTip="Enter a name for a new collection" />
+                                    <MenuItem Header="Import collection…" Command="{Binding ImportCollectionCommand}"
+                                              ToolTip="Add a collection from a .tfcollection file (existing collections are not changed)" />
+                                    <Separator />
+                                    <MenuItem Header="Export collection…" Command="{Binding ExportCollectionCommand}"
+                                              ToolTip="Save the selected collection as a file another copy of Gidubba can import" />
+                                    <MenuItem Header="Export to PUM Companion…" Command="{Binding ExportPumCommand}"
+                                              ToolTip="Save the selected collection as a .pumb file to import into PUM Companion" />
+                                    <MenuItem Header="Export to Fantasy Grounds Unity…" Command="{Binding ExportFguCommand}"
+                                              ToolTip="Save the selected collection as a Fantasy Grounds Unity module (.mod) of read-only tables (private beta)" />
+                                    <Separator />
+                                    <MenuItem Header="Delete collection…" Command="{Binding DeleteCollectionCommand}"
+                                              ToolTip="Delete the selected collection and every table in it" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <TextBlock Text="Collection" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
                     <ComboBox x:Name="CollectionBox" ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}"
-                              DisplayMemberPath="Name" Margin="0,0,0,6" />
-                    <!-- Acting on the selected collection: save it as a .tfcollection file, or delete it with everything in it. -->
-                    <UniformGrid x:Name="CollectionActions" Rows="1" Columns="2" Margin="0,0,0,6">
-                        <Button x:Name="ExportCollectionButton" Content="Export Collection…" Margin="0,0,3,0" Padding="4,2"
-                                Command="{Binding ExportCollectionCommand}"
-                                ToolTip="Save the selected collection as a file another copy of Gidubba can import" />
-                        <Button x:Name="DeleteCollectionButton" Content="Delete Collection…" Margin="3,0,0,0" Padding="4,2"
-                                Command="{Binding DeleteCollectionCommand}"
-                                ToolTip="Delete the selected collection and every table in it" />
-                    </UniformGrid>
-                    <!-- The selected collection as a .pumb bundle for PUM Companion, after a review. -->
-                    <Button x:Name="ExportPumButton" Content="Export to PUM Companion…" Padding="4,2" Margin="0,0,0,6"
-                            Command="{Binding ExportPumCommand}"
-                            ToolTip="Save the selected collection as a .pumb file to import into PUM Companion" />
-                    <!-- The selected collection as a Fantasy Grounds Unity module (.mod), after a review. Private beta. -->
-                    <Button x:Name="ExportFguButton" Content="Export to Fantasy Grounds Unity…" Padding="4,2" Margin="0,0,0,6"
-                            Command="{Binding ExportFguCommand}"
-                            ToolTip="Save the selected collection as a Fantasy Grounds Unity module (.mod) of read-only tables (private beta)" />
-                    <Grid Margin="0,0,0,6">
+                              DisplayMemberPath="Name" Margin="0,0,0,8" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Collections.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsNewCollectionEditorOpen}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="NewCollectionBox" Text="{Binding NewCollectionName, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="Name for a new collection (press Enter to create it)">
+                                 AutomationProperties.Name="New collection name"
+                                 KeyDown="NewCollectionBox_KeyDown" ToolTip="Name for a new collection (press Enter to create it)">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Return" Command="{Binding CreateCollectionCommand}" />
                             </TextBox.InputBindings>
                         </TextBox>
+                        <TextBlock x:Name="NewCollectionHint" Text="New collection name" Tag="{Binding Text, ElementName=NewCollectionBox}"
+                                   Style="{StaticResource SidebarInputHint}" />
                         <Button Grid.Column="1" Content="New collection" Margin="6,0,0,0" Padding="8,2"
                                 Command="{Binding CreateCollectionCommand}" />
                     </Grid>
-                    <!-- The other way to get a new collection: from a .tfcollection file. Existing collections are never changed. -->
-                    <Button x:Name="ImportCollectionButton" Content="Import Collection…" HorizontalAlignment="Left" Padding="8,2" Margin="0,0,0,16"
-                            Command="{Binding ImportCollectionCommand}"
-                            ToolTip="Add a collection from a .tfcollection file (existing collections are not changed)" />
 
-                    <Button x:Name="PasteTableButton" Content="Paste Table…" Padding="8,6" Margin="0,0,0,16"
+                    <Button x:Name="PasteTableButton" Content="Paste Table…" Style="{StaticResource PasteTableAction}" Margin="0,0,0,12"
                             Command="{Binding PasteTableCommand}" />
 
                     <!-- Which dice roll the tables. Built-in is the default and needs nothing; dddice shows real 3D dice and needs the internet.
                          Kept above the folder and table lists, which grow with the collection, so it is always in view without scrolling. -->
-                    <StackPanel x:Name="DiceChoice" Margin="0,0,0,16" DataContext="{Binding DiceProviders}">
+                    <StackPanel x:Name="DiceChoice" Margin="0,0,0,12" DataContext="{Binding DiceProviders}">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Style.Triggers>
@@ -201,20 +274,23 @@
                     <ListBox x:Name="FolderNavList" ItemsSource="{Binding FolderNav}" SelectedItem="{Binding SelectedFolderNav}"
                              DisplayMemberPath="Name" MaxHeight="140" Margin="0,0,0,6"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-                    <Grid Margin="0,0,0,4">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="NewFolderBox" Text="{Binding NewFolderName, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="New folder name"
                                  ToolTip="Name for a new folder in this collection (press Enter to create it)">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Return" Command="{Binding NewFolderCommand}" />
                             </TextBox.InputBindings>
                         </TextBox>
+                        <TextBlock x:Name="NewFolderHint" Text="New folder name" Tag="{Binding Text, ElementName=NewFolderBox}"
+                                   Style="{StaticResource SidebarInputHint}" />
                         <Button Grid.Column="1" Content="New folder" Margin="6,0,0,0" Padding="8,2" Command="{Binding NewFolderCommand}" />
                     </Grid>
-                    <Grid Margin="0,0,0,16" Visibility="{Binding IsRealFolderSelected, Converter={StaticResource BoolToVis}}">
+                    <Grid Margin="0,0,0,8" Visibility="{Binding IsRealFolderSelected, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -231,13 +307,18 @@
                     </Grid>
 
                     <TextBlock Text="Tables" FontWeight="SemiBold" Margin="0,0,0,4" />
-                    <TextBox x:Name="TableFilterBox" Margin="0,0,0,6" ToolTip="Filter tables by name. Enter opens the first match; Escape clears."
-                             Text="{Binding TableFilter, UpdateSourceTrigger=PropertyChanged}">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Return" Command="{Binding OpenFirstMatchCommand}" />
-                            <KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
-                        </TextBox.InputBindings>
-                    </TextBox>
+                    <Grid Margin="0,0,0,6">
+                        <TextBox x:Name="TableFilterBox" AutomationProperties.Name="Search tables"
+                                 ToolTip="Filter tables by name. Enter opens the first match; Escape clears."
+                                 Text="{Binding TableFilter, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding OpenFirstMatchCommand}" />
+                                <KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <TextBlock x:Name="TableFilterHint" Text="Search tables" Tag="{Binding Text, ElementName=TableFilterBox}"
+                                   Style="{StaticResource SidebarInputHint}" />
+                    </Grid>
 
                     <!-- What the list below holds: "All tables", "<folder> tables" or "Search results". (Recent tables are still
                          tracked, but no longer listed here.) -->

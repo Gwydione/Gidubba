@@ -5,10 +5,11 @@ using System.Windows.Controls;
 using TableForge.Domain;
 using TableForge.Export.Fgu;
 using TableForge.ViewModels;
+using System.IO;
 
 namespace TableForge.Tests;
 
-/// <summary>Export to Fantasy Grounds Unity through the real windows: the main window's button and the review window.</summary>
+/// <summary>Export to Fantasy Grounds Unity through the collection menu and the review window.</summary>
 [Collection("UI")]
 public class FguExportViewTests
 {
@@ -41,15 +42,16 @@ public class FguExportViewTests
     }
 
     [Fact]
-    public void The_main_window_has_the_button_under_the_PUM_button()
+    public void The_collection_menu_opens_the_FGU_review_when_export_is_available()
     {
         Sta.Run(() =>
         {
-            using var ui = new UiHarness(1);
-            var button = ui.One<Button>(b => b.Name == "ExportFguButton");
-            Assert.Equal("Export to Fantasy Grounds Unity…", button.Content);
-            var pum = ui.One<Button>(b => b.Name == "ExportPumButton");
-            Assert.True(pum.TranslatePoint(new Point(), ui.Window).Y < button.TranslatePoint(new Point(), ui.Window).Y);
+            var reviews = new List<FguExportReviewViewModel>();
+            using var ui = new UiHarness(1, (db, c) => Fixtures.SeedScavenging(db, c.Id),
+                reviewFguExport: review => { reviews.Add(review); return false; },
+                fguSettings: new FguExportSettingsStore(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))));
+            ui.ChooseCollectionAction("Export to Fantasy Grounds Unity…");
+            Assert.Single(reviews);
         });
     }
 

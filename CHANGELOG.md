@@ -12,6 +12,8 @@ Changes awaiting release, followed by released versions of Gidubba (formerly Tab
 - **Result set to export** labels the existing chooser beside **Export…** on the Roll screen.
 - **More room to edit tables.** The dddice display hides during Paste, Review, and Edit and returns for rolling.
   The Original text panel appears during import review when there is source text to compare.
+- **Simpler sidebar.** Create, import, export, and delete collections from **Manage collection** beside the collection
+  selector. **Paste Table** is easier to find, and the search and name fields show hints when empty.
 - The Fantasy Grounds Unity exporter remains an unreleased private beta. See `docs/fgu-export-beta.md`.
 
 ## 1.6.0

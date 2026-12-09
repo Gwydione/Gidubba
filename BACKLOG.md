@@ -7,11 +7,14 @@ The Unique Results FGU extension is a separate project with its own `BACKLOG.md`
 ## Baseline (2026-12-08)
 
 - **Public:** Gidubba 1.6.0, tag `v1.6.0` (`6c899b7`), released 2026-11-15.
-- **`master`:** 1.6.0 plus accepted, unreleased multi-column table import and editing workspace improvements, and the
+- **`master`:** 1.6.0 plus accepted, unreleased multi-column table import, editing workspace and sidebar improvements, and the
   unreleased FGU export private beta (`63b48ec`..`57f0439`, including opt-in visible d66). The version stays 1.6.0.
   See `CHANGELOG.md` and `docs/fgu-export-beta.md`.
 - **Editing workspace acceptance:** The owner verified live dddice rolling on return to gameplay and source comparison
   during import review. All 293 focused regression tests passed. Independent engineering review found no blocker.
+- **Sidebar acceptance:** The owner passed visual and functional acceptance. All five review findings were resolved,
+  independent follow-up found no material defects, and all 79 focused tests passed before acceptance. An unsubmitted
+  collection name can remain after first-run import. The owner accepted that behavior as-is.
 
 ## Multi-column import (accepted, unreleased)
 

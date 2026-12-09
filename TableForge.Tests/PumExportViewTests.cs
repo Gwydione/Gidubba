@@ -22,7 +22,7 @@ public class PumExportViewTests
     }
 
     [Fact]
-    public void The_collection_is_exported_with_the_button_under_the_collection_actions_after_a_review()
+    public void The_collection_is_exported_from_the_manage_menu_after_a_review()
     {
         Sta.Run(() =>
         {
@@ -30,14 +30,8 @@ public class PumExportViewTests
             try
             {
                 using var ui = new UiHarness(6, SeedTwo);
-                var button = ui.One<Button>(b => b.Name == "ExportPumButton");
-                Assert.Equal("Export to PUM Companion…", button.Content);
-                Assert.True(button.IsEnabled);
-                Assert.True(ui.HasVisibleButton("Export Collection…"));   // the existing controls are unchanged
-                Assert.True(ui.HasVisibleButton("Delete Collection…"));
-
                 ui.SavePath = Path.Combine(folder, "Dungeon.pumb");
-                ui.Click("Export to PUM Companion…");
+                ui.ChooseCollectionAction("Export to PUM Companion…");
 
                 var review = Assert.Single(ui.PumReviews);
                 Assert.Equal("2 tables will be exported. 1 table will be skipped.", review.Summary);
@@ -58,7 +52,8 @@ public class PumExportViewTests
         Sta.Run(() =>
         {
             using var ui = new UiHarness(1);
-            Assert.False(ui.One<Button>(b => b.Name == "ExportPumButton").IsEnabled);
+            Assert.False(ui.OpenCollectionMenu().Items.OfType<MenuItem>()
+                .Single(i => (string)i.Header == "Export to PUM Companion…").IsEnabled);
         });
     }
 

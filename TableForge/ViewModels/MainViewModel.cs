@@ -91,6 +91,7 @@ public sealed class MainViewModel : ObservableObject
     private TableSummary? _highlightedTable;
     private FolderNavItem? _selectedFolderNav;
     private string _newCollectionName = "";
+    private bool _isNewCollectionEditorOpen;
     private string _newFolderName = "";
     private string _renameFolderName = "";
     private string _tableFilter = "";
@@ -328,6 +329,7 @@ public sealed class MainViewModel : ObservableObject
     private TableSummary? Target => HighlightedTable ?? SelectedTable;
 
     public string NewCollectionName { get => _newCollectionName; set => Set(ref _newCollectionName, value); }
+    public bool IsNewCollectionEditorOpen { get => _isNewCollectionEditorOpen; set => Set(ref _isNewCollectionEditorOpen, value); }
 
     /// <summary>Name typed for a new folder in the selected collection.</summary>
     public string NewFolderName { get => _newFolderName; set => Set(ref _newFolderName, value); }
@@ -413,6 +415,7 @@ public sealed class MainViewModel : ObservableObject
         var collection = _db.CreateCollection(NewCollectionName);
         Collections.Add(collection);
         NewCollectionName = "";
+        IsNewCollectionEditorOpen = false;
         SelectedCollection = collection;
         Raise(nameof(EmptyStateText));
         Status = $"Created collection \"{collection.Name}\".";
@@ -659,6 +662,7 @@ public sealed class MainViewModel : ObservableObject
         _db.DeleteCollection(collection.Id);
         if (ShowsCollection(collection.Id)) Current = null; // its tables are gone; a screen for another collection stays
         Collections.Remove(collection);
+        if (Collections.Count == 0) IsNewCollectionEditorOpen = false;
         SelectedCollection = Collections.Count == 0 ? null : Collections[Math.Min(index, Collections.Count - 1)];
         ReloadRecentRolls(); // rolls from the deleted tables can no longer be opened
         Raise(nameof(EmptyStateText));

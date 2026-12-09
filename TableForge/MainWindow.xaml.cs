@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using TableForge.ViewModels;
 
 namespace TableForge;
@@ -30,6 +31,38 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel { Collections.Count: 0 }) NewCollectionBox.Focus();
         else TableFilterBox.Focus();
+    }
+
+    private void ManageCollection_Click(object sender, RoutedEventArgs e) => OpenCollectionMenu();
+
+    private void ManageCollection_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Down) return;
+        OpenCollectionMenu();
+        e.Handled = true;
+    }
+
+    private void OpenCollectionMenu()
+    {
+        var menu = ManageCollectionButton.ContextMenu;
+        menu.PlacementTarget = ManageCollectionButton;
+        menu.IsOpen = true;
+    }
+
+    private void NewCollection_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        if (vm.Collections.Count > 0) vm.IsNewCollectionEditorOpen = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => NewCollectionBox.Focus());
+    }
+
+    private void NewCollectionBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || DataContext is not MainViewModel vm) return;
+        vm.NewCollectionName = "";
+        vm.IsNewCollectionEditorOpen = false;
+        if (vm.Collections.Count > 0) ManageCollectionButton.Focus();
+        e.Handled = true;
     }
 
     /// <summary>Clicking a table opens it, even if it is already highlighted (selection itself only highlights).</summary>

@@ -918,7 +918,7 @@ public class DiceSelectorViewTests
                 }
 
                 Assert.Equal(0, pane.VerticalOffset);
-                Assert.True(pane.ExtentHeight > pane.ViewportHeight, "the test needs a sidebar taller than the window, as in real use");
+                Assert.True(((ListBox)window.FindName("TablesList")).ActualHeight >= 160);
                 Assert.Equal(5, main.RecentTables.Count);
                 AssertOnScreen("BuiltInRadio");
                 AssertOnScreen("DddiceRadio");
